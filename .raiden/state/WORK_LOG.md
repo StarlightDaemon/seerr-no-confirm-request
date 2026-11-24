@@ -16,3 +16,4 @@
 ## 2026-11-24
 
 - Operator ran the LOOP-001 live acceptance checklist and reported the tool works as expected; closed LOOP-001. Open: LOOP-003 (Seerr past 3.5.x, upstream).
+- Full repository audit: no secrets, credentials or vulnerabilities found (history, files, code, CI, dependencies, GitHub settings). Low findings fixed: LAN address removed from the CHANGELOG, `permissions: contents: read` added to CI. Deleted the v0.2.2 release at the operator's request because its asset carried the private LAN address (tag kept, so the address remains in git history).
