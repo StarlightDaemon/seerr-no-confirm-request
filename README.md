@@ -22,7 +22,7 @@ A userscript for [Seerr](https://github.com/seerr-team/seerr). Click a poster's 
 | Browser | Firefox |
 | Userscript manager | [Violentmonkey](https://violentmonkey.github.io/) (the one this is tested with) |
 | Permissions | `@grant none`; the page makes no requests outside Seerr (the manager itself checks GitHub for updates) |
-| Status | Movies checked live on 0.1.0. On 2026-11-24 the operator reported that the 0.3.0 live checklist worked as expected. Individual results were not recorded. See [Acceptance tests](docs/ACCEPTANCE-TESTS.md) |
+| Status | On 2026-12-03 the operator confirmed v0.3.2 working on local Seerr in Firefox with Violentmonkey. See [Acceptance tests](docs/ACCEPTANCE-TESTS.md) |
 
 ## Install
 
