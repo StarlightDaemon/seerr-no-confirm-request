@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Seerr No-Confirm Request
-// @namespace    skynet.homelab
-// @version      0.3.1
+// @namespace    https://github.com/StarlightDaemon/seerr-no-confirm-request
+// @version      0.3.2
 // @license      MIT
 // @description  One-click movie and series requests from Seerr poster cards. Shift+Click opens the native dialog.
 // Placeholder: Seerr's default address. Set your own server under this script's Settings > Custom match in

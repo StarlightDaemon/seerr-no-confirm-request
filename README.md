@@ -44,11 +44,15 @@ The script does not know where your Seerr lives, so it ships with Seerr's defaul
 
 1. Open the script's **Settings** in the manager (in Violentmonkey: dashboard, then the script's edit button, then **Settings**).
 2. Under **Custom match** (Violentmonkey labels it `Custom @match`), add your address ending in `/*`, for example `http://192.168.1.50:5055/*` or `https://seerr.example.com/*`. Use the exact scheme, host and port you type in the browser.
-3. Reload Seerr.
+3. Save the setting, reload the Seerr tab, and open the Violentmonkey toolbar popup. The enabled script should be listed for that tab. You can check this without requesting a title.
 
 This override is kept across script updates. Do not edit the `@match` line in the script itself, because an update would overwrite it. If the script never seems to run, a wrong Custom match is the usual cause.
 
+If the script appears in the full Dashboard but is missing from the toolbar popup on Seerr, first check that it is enabled and that Custom @match uses the address in the **current tab**. A LAN IP, hostname, and localhost are distinct addresses. If the popup is still empty after reloading, check that Violentmonkey has access to this site and, for a private window, permission to run there.
+
 ## Updates
+
+**Migrating from 0.3.1 or earlier.** Version 0.3.2 uses the public repository URL as its namespace. Violentmonkey uses the name and namespace together to identify a script. Before installing the new version manually, note your Custom @match and disable the older copy. After installation or an automatic update, check the Dashboard for duplicate entries, enable only the new version, and verify its Custom @match before reloading Seerr.
 
 For Option A installs, the manager checks the latest GitHub release and updates when `@version` increases. To check now, use **Check for updates** in the dashboard. To pin a version, turn off updates for the script in its settings.
 
