@@ -6,6 +6,11 @@ const assert = require('assert');
 
 const SCRIPT = fs.readFileSync(process.argv[2] || 'seerr-no-confirm-request.user.js', 'utf8');
 
+const seerrPageData = '<script id="__NEXT_DATA__" type="application/json">' +
+  JSON.stringify({ props: { currentSettings: {
+    movie4kEnabled: false, series4kEnabled: false, partialRequestsEnabled: true,
+  } } }) + '</script>';
+
 function card(type, id) {
   return `
   <div data-testid="title-card"><div><div>
@@ -31,7 +36,7 @@ const seasons = (n, { specials = true, unaired = 0 } = {}) => [
 async function setup(opts = {}) {
   const { origin = 'http://localhost:5055', version = '3.5.2', tv = {}, requests = [], cookie = '' } = opts;
   const dom = new JSDOM(
-    `<!doctype html><html><head></head><body><div id="__next">
+    `<!doctype html><html><head>${opts.pageData ?? seerrPageData}</head><body><div id="__next">
       ${card('movie', 101)}${card('tv', 202)}${card('collection', 303)}${card('movie', 404)}${card('tv', 505)}
     </div></body></html>`,
     { url: origin + '/', runScripts: 'outside-only' }
@@ -311,6 +316,29 @@ const tests = {
     assert.deepStrictEqual(report.users, { error: '(unknown)' });
   },
 
+  async 'local address metadata covers different ports and excludes public lookalikes'() {
+    const rules = [...SCRIPT.matchAll(/^\/\/ @include\s+\/(.+)\/$/gm)].map(([, re]) => new RegExp(re, 'i'));
+    const matches = (url) => rules.some((rule) => rule.test(new URL(url).href));
+    for (const host of ['192.168.1.50:5055', '10.1.2.3:8090', '172.31.2.3', 'localhost:8999',
+      '[::1]:5055', '[fd12::1]', '[fe80::1]', 'media', 'media.home.arpa', 'server.local:8443']) {
+      assert.ok(matches('https://' + host + '/discover'), host);
+    }
+    for (const host of ['example.com:5055', '192.168.1.50.example.com', '172.32.0.1',
+      'home.arpa.example.net', '8.8.8.8', '[2001:db8::1]']) {
+      assert.ok(!matches('http://' + host + '/localhost:5055/'), host);
+    }
+  },
+  async 'other local apps stay silent even on the usual Seerr port'() {
+    for (const pageData of ['', '<script id="__NEXT_DATA__" type="application/json">{}</script>',
+      '<script id="__NEXT_DATA__" type="application/json">{broken</script>']) {
+      const { w, calls, reactSeen } = await setup({ pageData });
+      click(w, btn(w, 'movie', 101));
+      assert.strictEqual(calls.length, 0);
+      assert.strictEqual(reactSeen.length, 1);
+      assert.strictEqual(toasts(w).length, 0);
+    }
+  },
+
   // ---- version guard ----
   async 'guard: untested version → native + one notice per session'() {
     const { w, posts, reactSeen } = await setup({ version: '3.6.0' });
@@ -330,7 +358,7 @@ const tests = {
     assert.match(toasts(w)[0], /couldn't verify the Seerr version/);
   },
   async 'guard: clicks before the check answers stay native'() {
-    const dom = new JSDOM(`<!doctype html><body><div id="__next">${card('movie', 101)}</div></body>`,
+    const dom = new JSDOM(`<!doctype html><head>${seerrPageData}</head><body><div id="__next">${card('movie', 101)}</div></body>`,
       { url: 'http://localhost:5055/', runScripts: 'outside-only' });
     const w = dom.window;
     const seen = [];
