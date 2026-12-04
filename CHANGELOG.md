@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.1 — Unreleased
+## 0.3.1 — 2026-12-03
 
 - Invalid season data opens the native dialog. If a card changes during lookup, the dialog opens only for the originally selected title.
 - Requests carrying the CSRF header stay on the same origin and reject redirects. The admin diagnostic prints only selected fields.
