@@ -40,15 +40,9 @@ A pasted copy only updates when you paste a newer one. Delete it before switchin
 
 ## Set your Seerr address
 
-The script does not know where your Seerr lives, so it ships with Seerr's default address, `http://localhost:5055/*`, as a placeholder. Tell your userscript manager your real address once:
+Open your local Seerr normally. Version 0.3.2 recognizes private and loopback IP addresses, link-local IP addresses, single-label hostnames, and names ending in `.local`, `.localhost`, `.lan`, or `.home.arpa`. HTTP and HTTPS work on any port. It inspects the tab you open. On a matching address it checks for Seerr page settings before making a same-origin version check. Other local apps may appear in the extension’s match list but receive no script API requests.
 
-1. Open the script's **Settings** in the manager (in Violentmonkey: dashboard, then the script's edit button, then **Settings**).
-2. Under **Custom match** (Violentmonkey labels it `Custom @match`), add your address ending in `/*`, for example `http://192.168.1.50:5055/*` or `https://seerr.example.com/*`. Use the exact scheme, host and port you type in the browser.
-3. Save the setting, reload the Seerr tab, and open the Violentmonkey toolbar popup. The enabled script should be listed for that tab. You can check this without requesting a title.
-
-This override is kept across script updates. Do not edit the `@match` line in the script itself, because an update would overwrite it. If the script never seems to run, a wrong Custom match is the usual cause.
-
-If the script appears in the full Dashboard but is missing from the toolbar popup on Seerr, first check that it is enabled and that Custom @match uses the address in the **current tab**. A LAN IP, hostname, and localhost are distinct addresses. If the popup is still empty after reloading, check that Violentmonkey has access to this site and, for a private window, permission to run there.
+For a custom domain or reverse proxy outside those patterns, open **Violentmonkey → Dashboard → Edit → Settings → Custom @match**, enter the URL pattern alone (for example `https://seerr.example.com/*`), and save. Reload the Seerr tab after installing or changing a rule. In versions 0.3.0 and 0.3.1 the default matches only `http://localhost:5055/*`; use a custom match on a LAN address for those versions.
 
 ## Updates
 
@@ -58,7 +52,7 @@ For Option A installs, the manager checks the latest GitHub release and updates 
 
 ## How it works
 
-- **Version guard.** On each full page load, the script makes one `GET /api/v1/status` call. If the version doesn't match `CONFIG.testedVersion` (3.5.x) or can't be read, the script stands down and every click behaves natively. It shows one notice per browser session. This is also what keeps it harmless on a page that isn't Seerr.
+- **Version guard.** On a page with Seerr’s settings in its Next.js page data, the script makes one `GET /api/v1/status` call. If the version doesn't match `CONFIG.testedVersion` (3.5.x) or can't be read, the script stands down and every click behaves natively. It shows one notice per browser session. This is also what keeps it harmless on a page that isn't Seerr.
 - **Interception.** A capture-phase click listener runs before React. It acts only when the click is on the single button that follows a `/movie/{id}` or `/tv/{id}` link inside `[data-testid="title-card"]`. Everything else is left to Seerr: collections, the watchlist and hide buttons, modifier keys, and any unexpected structure.
 - **Movies.** It sends `POST /api/v1/request` with `{mediaType:"movie", mediaId, is4k:false}`.
 - **Series.** It sends `GET /api/v1/tv/{id}` and counts aired seasons, leaving out specials and empty seasons. This matches the rule the server uses for `"all"`.

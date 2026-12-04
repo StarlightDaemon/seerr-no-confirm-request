@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.3.2 — Unreleased
+## 0.3.2 — 2026-12-03
+
+- Automatically recognize local Seerr on any port. Other local pages receive no API requests unless they contain the expected Seerr settings.
 
 - Use the public project URL as the userscript namespace. When migrating, keep one enabled copy and verify its Custom @match for your Seerr address.
 

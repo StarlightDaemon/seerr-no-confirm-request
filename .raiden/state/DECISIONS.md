@@ -49,3 +49,8 @@ Operator decision (closes LOOP-002): leave `main` unprotected. Sole collaborator
 ## 2026-11-23 - Naming rationale
 
 The name Seerr Quick Request scored lowest in a conflict review against existing tooling (0/10), and its acronym, SQR, 1/10. Seerr No-Confirm Request is the current top choice. It also says what the script does: it removes the confirmation dialog.
+
+
+## 2026-12-03 - Recognize local Seerr on any port
+
+Supersedes the 0.3.0 localhost placeholder. Use local URL patterns and inspect the opened document for Seerr public settings before checking its API version. Custom domains can opt in with a manager override. No network discovery or per-install IP belongs in the public script.

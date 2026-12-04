@@ -4,12 +4,12 @@
 // @version      0.3.2
 // @license      MIT
 // @description  One-click movie and series requests from Seerr poster cards. Shift+Click opens the native dialog.
-// Placeholder: Seerr's default address. Set your own server under this script's Settings > Custom match in
-// your userscript manager (the override survives updates). Do not edit this line.
-// @match        http://localhost:5055/*
+// @include      /^https?:\/\/(?:(?:10|127)(?:\.\d{1,3}){3}|(?:192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2})(?::\d+)?\//
+// @include      /^https?:\/\/\[(?:::1|f[cd][0-9a-f]{2}:[0-9a-f:]+|fe[89ab][0-9a-f]:[0-9a-f:]+)\](?::\d+)?\//
+// @include      /^https?:\/\/(?:[a-z0-9-]+|(?:[a-z0-9-]+\.)+(?:local|localhost|lan|home\.arpa))\.?(?::\d+)?\//
 // @grant        none
 // @inject-into  page
-// @run-at       document-start
+// @run-at       document-end
 // @noframes
 // @homepageURL  https://github.com/StarlightDaemon/seerr-no-confirm-request
 // @supportURL   https://github.com/StarlightDaemon/seerr-no-confirm-request/issues
@@ -45,9 +45,9 @@
  * Target: Seerr 3.5.x (TitleCard / POST /api/v1/request verified against upstream v3.5.2 source).
  *
  * How it works:
- *  - It runs only on the addresses the userscript manager matches (see @match above); there is no
+ *  - It runs only on the addresses the userscript manager matches (see the local address rules above); there is no
  *    origin setting in the script itself.
- *  - On page load, one GET /api/v1/status. Outside the tested version range the script stands down
+ *  - After recognizing Seerr page settings, one GET /api/v1/status. Outside the tested version range the script stands down
  *    (native behaviour) and says so once per browser session.
  *  - A capture-phase click listener on window sees clicks before React. It acts only on the Request
  *    button inside a poster card:
@@ -65,6 +65,19 @@
  */
 (() => {
   'use strict';
+
+  // Seerr 3.5.x serializes its public settings in the server-rendered Next.js page.
+  // Other local services should receive neither an API call nor a click listener.
+  try {
+    const data = document.querySelector('script#__NEXT_DATA__[type="application/json"]');
+    if (!data) return;
+    const settings = JSON.parse(data.textContent)?.props?.currentSettings;
+    if (typeof settings?.movie4kEnabled !== 'boolean' ||
+        typeof settings.series4kEnabled !== 'boolean' ||
+        typeof settings.partialRequestsEnabled !== 'boolean') return;
+  } catch {
+    return;
+  }
 
   // ---- Configuration -------------------------------------------------------
   const CONFIG = {
@@ -112,7 +125,7 @@
     );
   }
 
-  fetch('/api/v1/status', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+  fetch('/api/v1/status', { mode: 'same-origin', credentials: 'same-origin', headers: { Accept: 'application/json' } })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then((body) => {
       const v = body && body.version;
