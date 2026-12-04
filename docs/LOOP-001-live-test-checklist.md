@@ -1,8 +1,8 @@
 # LOOP-001: live acceptance checklist (Seerr No-Confirm Request 0.3.0)
 
-Run against your live Seerr in Firefox with a userscript manager. These are the acceptance tests (see `ACCEPTANCE-TESTS.md`) that were only verified on the mock DOM: **6, 7, 8 and 10 to 16**. Tests 1 to 5 and 9 were checked live on 0.1.0; re-run them if you want a full pass.
+The operator ran this checklist on 2026-11-24 and reported that the tool worked as expected. LOOP-001 was closed on that basis. The Result column was left blank because individual outcomes were not recorded. Tests 1 to 5 and 9 had previously been checked live on 0.1.0.
 
-Record results in the Result column. When all pass, tell the agent so LOOP-001 can be closed in `.raiden/state/OPEN_LOOPS.md`.
+For another operator-run regression pass, use throwaway titles and record the installed version and individual results separately.
 
 ## Before you start
 
@@ -28,7 +28,7 @@ Record results in the Result column. When all pass, tell the agent so LOOP-001 c
 | 12 | Without reloading, move between Discover, a search result, and a genre page, then click Request on each | One-click works on all of them (client-side navigation does not break it). | |
 | 13 | Reload the page after a successful request | Seerr's own status badge replaces the script's *Requested* label. | |
 | 14 | Open Sonarr (for Series A) and Radarr (for any movie you requested) | Titles added with the configured profiles, folders and tags. Radarr's sizing behaviour is as usual. | |
-| 15 | In the script editor set `testedVersion` to something that doesn't match (for example `9.9.x`), save, reload Seerr, click Request on a title | One "Paused" notice per session. Clicking Request behaves natively (two-step dialog). **Restore `testedVersion` to `3.5.x` afterwards.** | |
+| 15 | In the script editor set `testedVersion` to something that doesn't match (for example the JavaScript regular expression `/^9\.9\.\d+$/`), save, reload Seerr, click Request on a title | One "Paused" notice per session. Clicking Request behaves natively (two-step dialog). **Restore the original regular expression afterwards.** | |
 | 16 | Disable the script in Violentmonkey, reload, click Request | Native two-step behaviour returns. **Re-enable the script afterwards.** | |
 
 ## Cleanup (after the run)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — Unreleased
+
+- Invalid season data opens the native dialog. If a card changes during lookup, the dialog opens only for the originally selected title.
+- Requests carrying the CSRF header stay on the same origin and reject redirects. The admin diagnostic prints only selected fields.
+- The standalone userscript includes its MIT notice. Development setup and acceptance records have been updated.
+
 ## 0.3.0 — 2026-11-23
 
 - **No hard-coded server address.** The script no longer has an origin setting or the author's address in `@match`. It ships with Seerr's default `http://localhost:5055/*` as a placeholder, and you set your own server under the script's **Settings > Custom match** in your userscript manager. That override survives updates. **After updating from 0.2.x you must set Custom match once**, or the script will not run on your server.

@@ -2,4 +2,4 @@
 
 Repo-specific rules, prompts, context, and exceptions live here.
 
-Central framework repo (this machine): E:\Citadel/Raiden/
+The RAIDEN framework tooling lives in the operator's central Windows checkout. The construct-linux workspace instructions describe the tools available on this host.

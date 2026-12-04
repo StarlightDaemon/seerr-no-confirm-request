@@ -1,5 +1,5 @@
 // Mock-DOM tests for seerr-no-confirm-request.user.js. Card structure mirrors Seerr v3.5.2 TitleCard.
-// Run: npm i jsdom && node test/mock-dom.test.js seerr-no-confirm-request.user.js
+// Run: npm ci --ignore-scripts && npm test
 const { JSDOM } = require('jsdom');
 const fs = require('fs');
 const assert = require('assert');
@@ -88,6 +88,8 @@ const tests = {
     const c = posts()[0];
     assert.strictEqual(c.opts.method, 'POST');
     assert.strictEqual(c.opts.credentials, 'same-origin');
+    assert.strictEqual(c.opts.mode, 'same-origin');
+    assert.strictEqual(c.opts.redirect, 'error');
     assert.deepStrictEqual(JSON.parse(c.opts.body), { mediaType: 'movie', mediaId: 101, is4k: false });
     assert.ok(!('X-XSRF-TOKEN' in c.opts.headers));
     assert.strictEqual(reactSeen.length, 0, 'click leaked to React');
@@ -216,6 +218,26 @@ const tests = {
     assert.strictEqual(reactSeen[0].closest('button'), btn(w, 'tv', 202));
   },
 
+  async 'tv: malformed or repeated season rows keep the request native'() {
+    for (const row of [{ seasonNumber: 6 }, { seasonNumber: 5, episodeCount: 1 }]) {
+      const { w, posts, reactSeen } = await setup({ tv: { 202: [...seasons(5), row] } });
+      click(w, btn(w, 'tv', 202));
+      await tick(60);
+      assert.strictEqual(posts().length, 0);
+      assert.strictEqual(reactSeen.length, 1);
+    }
+  },
+  async 'tv: fallback never clicks a card reused for another title'() {
+    const { w, posts, reactSeen } = await setup({ tv: { 202: seasons(6) } });
+    const b = btn(w, 'tv', 202);
+    click(w, b);
+    b.parentElement.previousElementSibling.setAttribute('href', '/tv/909');
+    await tick(60);
+    assert.strictEqual(posts().length, 0);
+    assert.strictEqual(reactSeen.length, 0);
+    assert.match(toasts(w)[0], /Shift\+Click/);
+  },
+
   // ---- passthrough ----
   async 'collection, watchlist, modifiers pass through untouched'() {
     const { w, posts, reactSeen } = await setup();
@@ -238,12 +260,55 @@ const tests = {
     assert.strictEqual(posts().length, 0);
     assert.strictEqual(reactSeen.length, 1);
   },
+  async 'unknown wrapper and disabled request button pass through'() {
+    const { w, posts, reactSeen } = await setup();
+    const b = btn(w, 'movie', 101);
+    const wrapper = w.document.createElement('section');
+    b.parentElement.replaceWith(wrapper);
+    wrapper.append(b);
+    click(w, b);
+    const disabled = btn(w, 'movie', 404);
+    disabled.disabled = true;
+    click(w, disabled);
+    assert.strictEqual(posts().length, 0);
+    assert.strictEqual(reactSeen.length, 2);
+  },
   async 'works on any origin the manager matches (no hard-coded address)'() {
     const { w, posts, reactSeen } = await setup({ origin: 'https://requests.example.org', requests: [ok()] });
     click(w, btn(w, 'movie', 101));
     await tick();
     assert.strictEqual(posts().length, 1);
     assert.strictEqual(reactSeen.length, 0, 'click leaked to React');
+  },
+
+  async 'probe: reports allowlisted fields and handles unexpected response shapes'() {
+    const marker = 'unexpected-field-value';
+    const bodies = {
+      '/api/v1/auth/me': null,
+      '/api/v1/settings/radarr': { apiKey: marker },
+      '/api/v1/settings/sonarr': [{ id: 3, name: 'TV', apiKey: marker,
+        activeDirectory: { extraField: marker } }],
+      '/api/v1/settings/main': { defaultQuotas: {
+        movie: { quotaLimit: 4, quotaDays: 7, extraField: marker }, tv: null,
+      } },
+      '/api/v1/user?take=100&skip=0': { results: { extraField: marker } },
+    };
+    let output;
+    const source = fs.readFileSync('tools/probe.js', 'utf8');
+    await require('node:vm').runInNewContext(source, {
+      fetch: async (path) => ({ ok: true, json: async () => {
+        if (!(path in bodies)) throw new Error(marker);
+        return bodies[path];
+      } }),
+      location: { origin: 'https://example.org' },
+      console: { log: (text) => { output = text; } },
+    });
+    assert.ok(!output.includes(marker));
+    const report = JSON.parse(output);
+    assert.deepStrictEqual(report.sonarr, [{ id: 3, name: 'TV' }]);
+    assert.deepStrictEqual(report.defaultQuotas.movie, { quotaLimit: 4, quotaDays: 7 });
+    assert.deepStrictEqual(report.radarr, { error: '(unknown)' });
+    assert.deepStrictEqual(report.users, { error: '(unknown)' });
   },
 
   // ---- version guard ----

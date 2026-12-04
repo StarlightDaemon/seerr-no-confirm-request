@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         Seerr No-Confirm Request
 // @namespace    skynet.homelab
-// @version      0.3.0
+// @version      0.3.1
+// @license      MIT
 // @description  One-click movie and series requests from Seerr poster cards. Shift+Click opens the native dialog.
 // Placeholder: Seerr's default address. Set your own server under this script's Settings > Custom match in
 // your userscript manager (the override survives updates). Do not edit this line.
@@ -15,6 +16,30 @@
 // @updateURL    https://github.com/StarlightDaemon/seerr-no-confirm-request/releases/latest/download/seerr-no-confirm-request.user.js
 // @downloadURL  https://github.com/StarlightDaemon/seerr-no-confirm-request/releases/latest/download/seerr-no-confirm-request.user.js
 // ==/UserScript==
+
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 StarlightDaemon
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
 
 /*
  * Target: Seerr 3.5.x (TitleCard / POST /api/v1/request verified against upstream v3.5.2 source).
@@ -105,18 +130,18 @@
    * Returns {type, id, title, button} when the click is on a poster card's Request button,
    * otherwise null (and the click goes to Seerr untouched).
    */
-  function resolveTarget(event) {
-    const target = event.target;
+  function resolveTarget(target) {
     if (!(target instanceof Element)) return null;
 
     const button = target.closest('button');
-    if (!button) return null;
+    if (!button || button.disabled) return null;
 
     const card = button.closest(CARD_SELECTOR);
     if (!card) return null;
 
     const container = button.parentElement;
-    const anchor = container && container.previousElementSibling;
+    if (!container || container.tagName !== 'DIV') return null;
+    const anchor = container.previousElementSibling;
     if (!anchor || anchor.tagName !== 'A' || !card.contains(anchor)) return null;
     if (container.querySelectorAll('button').length !== 1) return null;
 
@@ -142,7 +167,7 @@
     if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return; // native dialog
     if (guard !== 'ok') return;
 
-    const hit = resolveTarget(event);
+    const hit = resolveTarget(event.target);
     if (!hit) return;
 
     if (nativePass.has(hit.button)) {
@@ -169,7 +194,13 @@
 
   /** Open Seerr's own dialog for this title by re-clicking its (possibly re-rendered) button. */
   function openNative({ type, id, title, button }, why) {
-    const live = button.isConnected ? button : document.querySelector(buttonSelector(type, id));
+    const matchesTitle = (candidate) => {
+      const hit = resolveTarget(candidate);
+      return hit && hit.type === type && hit.id === id;
+    };
+    const live = button.isConnected && matchesTitle(button)
+      ? button
+      : Array.from(document.querySelectorAll(buttonSelector(type, id))).find(matchesTitle);
     if (!live) {
       toast(`${why} Open ${title} again and Shift+Click Request.`, 'info');
       return;
@@ -199,7 +230,15 @@
       const body = await r.json();
       if (!body || !Array.isArray(body.seasons)) throw new Error('no season list');
       // Same rule as the server's seasons:'all' — no specials, no empty (unaired) seasons.
-      seasons = body.seasons.filter((s) => s.seasonNumber !== 0 && s.episodeCount > 0).length;
+      const seen = new Set();
+      seasons = 0;
+      for (const season of body.seasons) {
+        if (!season || !Number.isSafeInteger(season.seasonNumber) || season.seasonNumber < 0 ||
+            !Number.isSafeInteger(season.episodeCount) || season.episodeCount < 0 ||
+            seen.has(season.seasonNumber)) throw new Error('invalid season list');
+        seen.add(season.seasonNumber);
+        if (season.seasonNumber > 0 && season.episodeCount > 0) seasons++;
+      }
     } catch (err) {
       log('season lookup failed', hit.id, err && err.message);
       clearState(key);
@@ -260,6 +299,8 @@
     try {
       response = await fetch('/api/v1/request', {
         method: 'POST',
+        mode: 'same-origin',
+        redirect: 'error',
         credentials: 'same-origin',
         headers,
         body: JSON.stringify(payload),

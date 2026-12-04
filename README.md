@@ -22,7 +22,7 @@ A userscript for [Seerr](https://github.com/seerr-team/seerr). Click a poster's 
 | Browser | Firefox |
 | Userscript manager | [Violentmonkey](https://violentmonkey.github.io/) (the one this is tested with) |
 | Permissions | `@grant none`; the page makes no requests outside Seerr (the manager itself checks GitHub for updates) |
-| Status | Movies checked live on 0.1.0. Series and the version guard are tested on a mock page only so far (see [Acceptance tests](docs/ACCEPTANCE-TESTS.md)) |
+| Status | Movies checked live on 0.1.0. On 2026-11-24 the operator reported that the 0.3.0 live checklist worked as expected. Individual results were not recorded. See [Acceptance tests](docs/ACCEPTANCE-TESTS.md) |
 
 ## Install
 
@@ -100,8 +100,8 @@ In your userscript manager, disable or delete **Seerr No-Confirm Request**, then
 
 ## Development
 
-- **Tests:** `npm ci && npm test` runs the mock-DOM suite against a mock v3.5.2 card structure. CI runs it on every push.
-- **Acceptance tests:** [docs/ACCEPTANCE-TESTS.md](docs/ACCEPTANCE-TESTS.md) lists the manual checks to run against a live Seerr. [docs/LOOP-001-live-test-checklist.md](docs/LOOP-001-live-test-checklist.md) is a guided run of the ones not yet verified live.
+- **Tests:** Use a Node.js version supported by the `engines.node` entry in `package.json` (Node 24.15+ in the 24.x line works). Run `npm ci --ignore-scripts && npm test` for the mock-DOM and diagnostic tests. CI runs on pull requests and pushes to `main`.
+- **Acceptance tests:** [docs/ACCEPTANCE-TESTS.md](docs/ACCEPTANCE-TESTS.md) lists the manual checks to run against a live Seerr. [docs/LOOP-001-live-test-checklist.md](docs/LOOP-001-live-test-checklist.md) records the 0.3.0 acceptance procedure and can be reused for regression checks.
 - **Probe:** `tools/probe.js` is a read-only console snippet. Paste it into the browser console on your Seerr while logged in as an admin. It reports version, CSRF setting, quotas, Radarr and Sonarr defaults, override-rule counts and user permissions, and prints no API keys.
 - **Upgrading for a new Seerr version.** After a Seerr upgrade outside 3.5.x the script pauses itself. To re-enable it:
   1. Diff these files against v3.5.2: `src/components/TitleCard/index.tsx`, `server/routes/request.ts`, `server/entity/MediaRequest.ts` and `server/models/Tv.ts`.

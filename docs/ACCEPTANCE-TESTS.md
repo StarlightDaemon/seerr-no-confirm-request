@@ -1,11 +1,11 @@
 # Acceptance tests (operator-run)
 
-Run these against a live Seerr after install or after widening `testedVersion`. For a guided run of the ones not yet verified live, use `LOOP-001-live-test-checklist.md`.
+Run these against a live Seerr after install or after widening `testedVersion`. The [0.3.0 checklist](LOOP-001-live-test-checklist.md) records the steps used for the November 24 operator run.
 
 | # | Test | Expected result |
 |---|---|---|
 | 1 | Click Request on an unrequested movie | One request in Requests, routed to the default Radarr |
-| 2 | Click 5× fast | Exactly one request; one toast with a count |
+| 2 | Click 5× fast | Exactly one request. Clicks during submission are ignored. Repeated clicks after completion share a notice with a count |
 | 3 | Hover the same card again | Button reads *Requested*; clicking sends nothing |
 | 4 | Movie already requested by another user | No duplicate; *Already requested* |
 | 5 | Available movie or series | No Request button, as natively |
