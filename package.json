@@ -1,9 +1,12 @@
 {
   "name": "seerr-no-confirm-request",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "license": "MIT",
   "description": "One-click movie and series requests for Seerr (Violentmonkey userscript)",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
   "scripts": {
     "test": "node test/mock-dom.test.js seerr-no-confirm-request.user.js"
   },
