@@ -18,7 +18,7 @@ A userscript for [Seerr](https://github.com/seerr-team/seerr). Click a poster's 
 
 | Item | Value |
 |---|---|
-| Seerr | 3.5.x, on any address (verified against upstream v3.5.2 source; other versions make the script stand down) |
+| Seerr | 3.5.x, on local addresses automatically or any address with a Custom @match (verified against upstream v3.5.2 source; versions outside 3.5.x make the script stand down) |
 | Browser | Firefox |
 | Userscript manager | [Violentmonkey](https://violentmonkey.github.io/) (the one this is tested with) |
 | Permissions | `@grant none`; the page makes no requests outside Seerr (the manager itself checks GitHub for updates) |
@@ -40,7 +40,7 @@ A pasted copy only updates when you paste a newer one. Delete it before switchin
 
 ## Set your Seerr address
 
-Open your local Seerr normally. Version 0.3.2 recognizes private and loopback IP addresses, link-local IP addresses, single-label hostnames, and names ending in `.local`, `.localhost`, `.lan`, or `.home.arpa`. HTTP and HTTPS work on any port. It inspects the tab you open. On a matching address it checks for Seerr page settings before making a same-origin version check. Other local apps may appear in the extension’s match list but receive no script API requests.
+Open your local Seerr normally. Version 0.3.2 recognizes private and loopback IP addresses, link-local IP addresses, single-label hostnames, and names ending in `.local`, `.localhost`, `.lan`, or `.home.arpa`. HTTP and HTTPS work on any port. It inspects the tab you open. On a matching address it checks for Seerr page settings before making a same-origin version check. Other local apps may appear in the extension's match list but receive no script API requests.
 
 For a custom domain or reverse proxy outside those patterns, open **Violentmonkey → Dashboard → Edit → Settings → Custom @match**, enter the URL pattern alone (for example `https://seerr.example.com/*`), and save. Reload the Seerr tab after installing or changing a rule. In versions 0.3.0 and 0.3.1 the default matches only `http://localhost:5055/*`; use a custom match on a LAN address for those versions.
 
@@ -52,7 +52,7 @@ For Option A installs, the manager checks the latest GitHub release and updates 
 
 ## How it works
 
-- **Version guard.** On a page with Seerr’s settings in its Next.js page data, the script makes one `GET /api/v1/status` call. If the version doesn't match `CONFIG.testedVersion` (3.5.x) or can't be read, the script stands down and every click behaves natively. It shows one notice per browser session. This is also what keeps it harmless on a page that isn't Seerr.
+- **Version guard.** On a page with Seerr's settings in its Next.js page data, the script makes one `GET /api/v1/status` call. If the version doesn't match `CONFIG.testedVersion` (3.5.x) or can't be read, the script stands down and every click behaves natively. It shows one notice per browser session. This is also what keeps it harmless on a page that isn't Seerr.
 - **Interception.** A capture-phase click listener runs before React. It acts only when the click is on the single button that follows a `/movie/{id}` or `/tv/{id}` link inside `[data-testid="title-card"]`. Everything else is left to Seerr: collections, the watchlist and hide buttons, modifier keys, and any unexpected structure.
 - **Movies.** It sends `POST /api/v1/request` with `{mediaType:"movie", mediaId, is4k:false}`.
 - **Series.** It sends `GET /api/v1/tv/{id}` and counts aired seasons, leaving out specials and empty seasons. This matches the rule the server uses for `"all"`.
@@ -60,7 +60,7 @@ For Option A installs, the manager checks the latest GitHub release and updates 
   - **More than 5, none aired yet, or the lookup fails:** the script re-clicks the button so Seerr's native season dialog opens.
 - **Server-side handling.** Requests go out same-origin with your existing login session. Seerr applies the default Radarr or Sonarr, its profile, folder and tags, and any override rules, the same as a native request.
 - **CSRF.** If CSRF protection is on, the script copies the `XSRF-TOKEN` cookie into the `X-XSRF-TOKEN` header.
-- **Card state.** One CSS rule per title shows *Requesting… / Requested / Pending approval / Already requested*. After a reload, Seerr's own status badge takes over.
+- **Card state.** Per-title CSS rules show *Requesting… / Requested / Pending approval / Already requested*. After a reload, Seerr's own status badge takes over.
 - **Toasts.** Identical toasts merge into one with a repeat count, and no more than 4 show at once.
 
 ### Responses
@@ -78,7 +78,7 @@ The script never reports success unless it gets a 201 with a request body back.
 
 ## Configuration
 
-Behaviour settings are in the `CONFIG` block at the top of the script: `testedVersion`, `tv.enabled`, `tv.maxSeasons` and `debug`. Editing the script is overwritten by an update, so re-apply your changes afterwards, or turn off updates for the script. The Seerr address is **not** set here; see [Set your Seerr address](#set-your-seerr-address).
+Behaviour settings are in the `CONFIG` block at the top of the script: `testedVersion`, `tv.enabled`, `tv.maxSeasons`, `debug`, `toastMs` and `errorToastMs`. Edits to the script are overwritten by an update, so re-apply your changes afterwards, or turn off updates for the script. The Seerr address is **not** set here; see [Set your Seerr address](#set-your-seerr-address).
 
 Set `CONFIG.debug = true` to log decisions and HTTP status codes to the browser console. Cookies, headers and tokens are never logged.
 
@@ -94,7 +94,7 @@ Set `CONFIG.debug = true` to log decisions and HTTP status codes to the browser 
 
 ## Rollback
 
-In your userscript manager, disable or delete **Seerr No-Confirm Request**, then reload Seerr. Requests that were already submitted remain, and are handled by Seerr and Radarr as usual.
+In your userscript manager, disable or delete **Seerr No-Confirm Request**, then reload Seerr. Requests that were already submitted remain, and are handled by Seerr and Radarr or Sonarr as usual.
 
 ## Development
 

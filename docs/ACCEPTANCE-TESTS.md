@@ -20,3 +20,4 @@ Run these against a live Seerr after install or after widening `testedVersion`. 
 | 14 | Radarr / Sonarr | Title added with the configured profiles (Radarr's trickle-down sizing intact) |
 | 15 | Set `testedVersion` to a non-matching value, then reload | "Paused" notice; native two-step behaviour |
 | 16 | Script disabled, then reload | Native two-step behaviour returns |
+| 17 | No Custom @match: open Seerr on its local address and port, then another local web app on a matching address | Seerr: one-click works. Other app: no `/api/v1/status` call in the browser's network panel, no toast, clicks unchanged |

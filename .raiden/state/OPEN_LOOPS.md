@@ -2,7 +2,7 @@
 
 ## LOOP-001 - Operator live acceptance tests
 
-Run README acceptance tests 6, 7, 8 and 10-16 on the current release against the live Seerr, with Custom match set to the server address. Step-by-step checklist: `docs/LOOP-001-live-test-checklist.md`.
+Run README acceptance tests 6, 7, 8 and 10-16 on the current release against the live Seerr, with Custom @match set to the server address. (The table moved to `docs/ACCEPTANCE-TESTS.md` in 0.3.0.) Step-by-step checklist: `docs/LOOP-001-live-test-checklist.md`.
 
 Closed 2026-11-24: the operator ran the live checklist and reported that the tool works as expected. Per-test results were not itemised.
 
@@ -25,7 +25,7 @@ Re-verify the selectors and API contract and widen `CONFIG.testedVersion` when S
 
 ## LOOP-004 - Userscript rename and update channel
 
-Decided 2026-11-23: full rename shipped in 0.2.1 (new name, asset and URLs, @namespace kept). Closed 2026-11-23 by operator decision: the legacy seerr-quick-request.user.js asset was removed from v0.2.2 and the v0.2.0 and v0.2.1 releases were deleted, so the in-place update path from 0.2.0 no longer exists. Any old install must be deleted and reinstalled from the new URL.
+Decided 2026-11-23: full rename shipped in 0.2.1 (new name, asset and URLs, @namespace kept). Closed 2026-11-23 by operator decision: the legacy seerr-quick-request.user.js asset was removed from v0.2.2 and the v0.2.0 and v0.2.1 releases were deleted, so the in-place update path from 0.2.0 no longer exists. Any old install must be deleted and reinstalled from the new URL. (`@namespace` was changed later, in 0.3.2; see DECISIONS 2026-12-03.)
 
 - Status: closed
 - Gate: operator

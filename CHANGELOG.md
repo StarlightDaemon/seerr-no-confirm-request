@@ -3,7 +3,6 @@
 ## 0.3.2 — 2026-12-03
 
 - Automatically recognize local Seerr on any port. Other local pages receive no API requests unless they contain the expected Seerr settings.
-
 - Use the public project URL as the userscript namespace. When migrating, keep one enabled copy and verify its Custom @match for your Seerr address.
 
 ## 0.3.1 — 2026-12-03
@@ -14,9 +13,9 @@
 
 ## 0.3.0 — 2026-11-23
 
-- **No hard-coded server address.** The script no longer has an origin setting or the author's address in `@match`. It ships with Seerr's default `http://localhost:5055/*` as a placeholder, and you set your own server under the script's **Settings > Custom match** in your userscript manager. That override survives updates. **After updating from 0.2.x you must set Custom match once**, or the script will not run on your server.
+- **No hard-coded server address.** The script no longer has an origin setting or the author's address in `@match`. It ships with Seerr's default `http://localhost:5055/*` as a placeholder, and you set your own server under the script's **Settings > Custom @match** in your userscript manager. That override survives updates. **After updating from 0.2.x you must set Custom @match once**, or the script will not run on your server.
 - Install by copy-paste is documented for browsers or add-ons that intercept `.user.js` links, and the README is reorganised.
-- Release housekeeping: the v0.2.0 and v0.2.1 GitHub releases were deleted (git tags kept) and the legacy `seerr-quick-request.user.js` asset was removed from v0.2.2. Installs from 0.2.0 or earlier no longer update; delete them and reinstall from the new URL. The v0.2.2 release itself was deleted later, on 2026-11-24 (git tag kept), so v0.3.0 is the only published release. Dev dependency `jsdom` bumped to 31.
+- Release housekeeping: the v0.2.0 and v0.2.1 GitHub releases were deleted (git tags kept) and the legacy `seerr-quick-request.user.js` asset was removed from v0.2.2. Installs from 0.2.0 or earlier no longer update; delete them and reinstall from the new URL. The v0.2.2 release itself was deleted later, on 2026-11-24 (git tag kept), so v0.3.0 was then the only published release. Dev dependency `jsdom` bumped to 31.
 
 ## 0.2.2 — 2026-11-23
 
@@ -40,7 +39,7 @@
 ## 0.1.1 — 2026-11-23
 
 - Fix: repeat clicks on an already-requested card stacked one toast per click. Identical toasts now collapse into one with a repeat count (×N), and at most 4 toasts show at once.
-- Live check (operator, user 1/admin): one-click request approved; repeat clicks sent no further requests; TV still opens the native season dialog.
+- Live check on 0.1.0 (operator, user 1/admin), which led to this fix: one-click request approved; repeat clicks sent no further requests; TV still opens the native season dialog.
 
 ## 0.1.0 — 2026-11-23
 
