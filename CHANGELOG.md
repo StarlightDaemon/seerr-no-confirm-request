@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 — unreleased
+
+- When you're logged out, requests now show "Your Seerr session has expired or you were logged out" instead of "Seerr refused …: not permitted". Seerr 3.5 answers logged-out API calls with a 403 from its login check, not a 401. For a series, the native dialog no longer opens in that case.
+- Other 403 refusals show Seerr's reason even when it comes in the `error` field.
+- Tests: 36 cases (was 27). New cases cover logged-out handling, unexpected 201 bodies, the once-per-session paused notice, Alt and Meta clicks, `CONFIG.tv.enabled`, out-of-range ids, the title fallback and the toast limit. The duplicate-season test now checks duplicates rather than passing on the season limit. The harness reports unexpected requests and script errors as test failures instead of crashing, and finds `tools/probe.js` from any working folder. CI also checks the `package-lock.json` version.
+
 ## 0.3.2 — 2026-12-03
 
 - Automatically recognize local Seerr on any port. Other local pages receive no API requests unless they contain the expected Seerr settings.

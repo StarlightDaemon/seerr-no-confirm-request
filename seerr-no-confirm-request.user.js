@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Seerr No-Confirm Request
 // @namespace    https://github.com/StarlightDaemon/seerr-no-confirm-request
-// @version      0.3.2
+// @version      0.3.3
 // @license      MIT
 // @description  One-click movie and series requests from Seerr poster cards. Shift+Click opens the native dialog.
 // @include      /^https?:\/\/(?:(?:10|127)(?:\.\d{1,3}){3}|(?:192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2})(?::\d+)?\//
@@ -95,6 +95,10 @@
   const CARD_SELECTOR = '[data-testid="title-card"]';
   const MEDIA_HREF = /^\/(movie|tv)\/(\d+)$/;
   const REQUEST_STATUS = { PENDING: 1, APPROVED: 2 };
+  // Seerr's isAuthenticated() middleware sends this as a 403 `error` when nobody is logged in.
+  // /request and /tv check no specific permission there, so on those routes it means "logged out".
+  const NOT_LOGGED_IN_ERROR = 'You do not have permission to access this endpoint';
+  const LOGGED_OUT_TOAST = 'Your Seerr session has expired or you were logged out. Log in again, then retry.';
 
   const log = (...args) => {
     if (CONFIG.debug) console.debug('[SeerrNoConfirmRequest]', ...args);
@@ -234,10 +238,12 @@
         credentials: 'same-origin',
         headers: { Accept: 'application/json' },
       });
-      if (r.status === 401) {
-        clearState(key);
-        toast('Your Seerr session has expired. Log in again, then retry.', 'error');
-        return;
+      if (r.status === 401 || r.status === 403) {
+        if (isLoggedOut(r.status, await readBody(r))) {
+          clearState(key);
+          toast(LOGGED_OUT_TOAST, 'error');
+          return;
+        }
       }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.json();
@@ -289,14 +295,25 @@
     return null;
   }
 
-  async function readMessage(response) {
+  async function readBody(response) {
     try {
-      const body = await response.json();
-      if (body && typeof body.message === 'string') return body.message.slice(0, 200);
+      return await response.json();
     } catch {
-      /* non-JSON body */
+      return null; // non-JSON body
     }
-    return null;
+  }
+
+  /** Seerr routes report errors as {message}; its auth middleware as {error}. */
+  function messageOf(body) {
+    if (!body) return null;
+    const text = typeof body.message === 'string' ? body.message : body.error;
+    return typeof text === 'string' && text ? text.slice(0, 200) : null;
+  }
+
+  /** True when Seerr says nobody is logged in: a 401, or the auth middleware's 403. */
+  function isLoggedOut(status, body) {
+    if (status === 401) return true;
+    return status === 403 && !!body && body.error === NOT_LOGGED_IN_ERROR && typeof body.message !== 'string';
   }
 
   async function submit({ type, id, title }, payload, seasonCount) {
@@ -351,7 +368,14 @@
       return;
     }
 
-    const message = await readMessage(response);
+    const errorBody = await readBody(response);
+    const message = messageOf(errorBody);
+
+    if (isLoggedOut(response.status, errorBody)) {
+      clearState(key);
+      toast(LOGGED_OUT_TOAST, 'error');
+      return;
+    }
 
     if (response.status === 202 && type === 'tv') {
       // Seerr: every season is already requested or available.
@@ -364,10 +388,6 @@
       case 409:
         setState(key, 'exists');
         toast(`${title} already has a request.`, 'info');
-        return;
-      case 401:
-        clearState(key);
-        toast('Your Seerr session has expired. Log in again, then retry.', 'error');
         return;
       case 403:
         clearState(key);

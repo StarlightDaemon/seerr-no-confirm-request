@@ -13,7 +13,7 @@ Run these against a live Seerr after install or after widening `testedVersion`. 
 | 7 | Series with >5 aired seasons | Native season dialog opens; nothing sent |
 | 8 | Shift + Click on a movie, then a series | Native dialogs |
 | 9 | Collection card | Native collection dialog |
-| 10 | Log out in another tab, then click | "Session expired"; nothing claimed |
+| 10 | Log out in another tab, then click a movie and a series | "Session expired or logged out" for both; no dialog opens; nothing claimed |
 | 11 | Non-auto-approve user | *Pending approval*; request waits for approval |
 | 12 | Discover, search, and genre pages after client-side navigation | Works on all of them |
 | 13 | Reload after requesting | Seerr's native status badge shows |

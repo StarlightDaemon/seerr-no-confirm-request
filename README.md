@@ -57,7 +57,7 @@ For Option A installs, the manager checks the latest GitHub release and updates 
 - **Movies.** It sends `POST /api/v1/request` with `{mediaType:"movie", mediaId, is4k:false}`.
 - **Series.** It sends `GET /api/v1/tv/{id}` and counts aired seasons, leaving out specials and empty seasons. This matches the rule the server uses for `"all"`.
   - **Up to `CONFIG.tv.maxSeasons` (5):** it sends `POST /api/v1/request` with `{mediaType:"tv", mediaId, seasons:"all", is4k:false}`. The server skips seasons that are already requested or available.
-  - **More than 5, none aired yet, or the lookup fails:** the script re-clicks the button so Seerr's native season dialog opens.
+  - **More than 5, none aired yet, or the lookup fails:** the script re-clicks the button so Seerr's native season dialog opens. If the lookup shows you're logged out, you get the session toast instead.
 - **Server-side handling.** Requests go out same-origin with your existing login session. Seerr applies the default Radarr or Sonarr, its profile, folder and tags, and any override rules, the same as a native request.
 - **CSRF.** If CSRF protection is on, the script copies the `XSRF-TOKEN` cookie into the `X-XSRF-TOKEN` header.
 - **Card state.** One CSS rule per title shows *Requesting… / Requested / Pending approval / Already requested*. After a reload, Seerr's own status badge takes over.
@@ -70,8 +70,8 @@ For Option A installs, the manager checks the latest GitHub release and updates 
 | 201 | Success toast (series show their season count). The card shows *Requested* or *Pending approval*. |
 | 202 (series) | Every season is already requested or available. The card shows *Already requested*. |
 | 409 | The card shows *Already requested*. |
-| 401 | "Session expired" toast. The button is restored. |
-| 403 | Seerr's message is shown (quota, permission or blocklist). The button is restored. |
+| 401, or 403 from Seerr's login check | "Session expired or logged out" toast. The button is restored. (Seerr 3.5 answers a logged-out request with a 403 whose `error` reads "You do not have permission to access this endpoint".) |
+| other 403 | Seerr's reason is shown (quota, permission or blocklist). The button is restored. |
 | other or network error | Error toast. The button is restored, and you can click to retry or Shift + Click for native. |
 
 The script never reports success unless it gets a 201 with a request body back.
