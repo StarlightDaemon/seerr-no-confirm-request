@@ -225,6 +225,7 @@
     toast(why, 'info');
     nativePass.add(live);
     live.click();
+    nativePass.delete(live); // a click that never reached onClick must not leave the mark behind
   }
 
   // ---- Series --------------------------------------------------------------

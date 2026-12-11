@@ -314,6 +314,19 @@ const tests = {
     assert.strictEqual(reactSeen[0].closest('button'), btn(w, 'tv', 202));
   },
 
+  async 'tv: a fallback click that never fires leaves no pass-through mark'() {
+    const { w, calls, reactSeen } = await setup({ tv: { 202: seasons(6) } });
+    const b = btn(w, 'tv', 202);
+    b.click = () => {}; // the synthetic re-click is lost (e.g. the button was briefly disabled)
+    click(w, b);
+    await tick(60);
+    assert.strictEqual(reactSeen.length, 0);
+    click(w, b); // the next plain click must be handled by the script again, not passed to the dialog
+    await tick(60);
+    assert.strictEqual(calls.filter((c) => c.url.startsWith('/api/v1/tv/')).length, 2);
+    assert.strictEqual(reactSeen.length, 0);
+  },
+
   async 'tv: malformed or repeated season rows keep the request native'() {
     // Each list would count as 3 or 4 seasons (under the one-click limit) if the row were accepted.
     for (const row of [{ seasonNumber: 4 }, { seasonNumber: 3, episodeCount: 1 }, { seasonNumber: -1, episodeCount: 2 },
