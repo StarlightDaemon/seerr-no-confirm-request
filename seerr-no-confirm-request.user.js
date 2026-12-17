@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         Seerr No-Confirm Request
 // @namespace    https://github.com/StarlightDaemon/seerr-no-confirm-request
-// @version      0.3.2
+// @version      0.3.3
 // @license      MIT
 // @description  One-click movie and series requests from Seerr poster cards. Shift+Click opens the native dialog.
-// @include      /^https?:\/\/(?:(?:10|127)(?:\.\d{1,3}){3}|(?:192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2})(?::\d+)?\//
-// @include      /^https?:\/\/\[(?:::1|f[cd][0-9a-f]{2}:[0-9a-f:]+|fe[89ab][0-9a-f]:[0-9a-f:]+)\](?::\d+)?\//
-// @include      /^https?:\/\/(?:[a-z0-9-]+|(?:[a-z0-9-]+\.)+(?:local|localhost|lan|home\.arpa))\.?(?::\d+)?\//
+// @include      /^https?:\/\/(?:(?:10|127)(?:\.\d{1,3}){3}|(?:192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2}):5055\//
+// @include      /^https?:\/\/\[(?:::1|f[cd][0-9a-f]{2}:[0-9a-f:]+|fe[89ab][0-9a-f]:[0-9a-f:]+)\]:5055\//
+// @include      /^https?:\/\/(?:[a-z0-9-]+|(?:[a-z0-9-]+\.)+(?:local|localhost|lan|home\.arpa))\.?:5055\//
 // @grant        none
 // @inject-into  page
 // @run-at       document-end
@@ -45,8 +45,8 @@
  * Target: Seerr 3.5.x (TitleCard / POST /api/v1/request verified against upstream v3.5.2 source).
  *
  * How it works:
- *  - It runs only on the addresses the userscript manager matches (see the local address rules above); there is no
- *    origin setting in the script itself.
+ *  - It runs only on the addresses the userscript manager matches: local addresses on Seerr's default port 5055
+ *    (see the rules above) plus any Custom @match you add. There is no origin setting in the script itself.
  *  - After recognizing Seerr page settings, one GET /api/v1/status. Outside the tested version range the script stands down
  *    (native behaviour) and says so once per browser session.
  *  - A capture-phase click listener on window sees clicks before React. It acts only on the Request

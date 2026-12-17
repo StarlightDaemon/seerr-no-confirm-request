@@ -40,9 +40,11 @@ A pasted copy only updates when you paste a newer one. Delete it before switchin
 
 ## Set your Seerr address
 
-Open your local Seerr normally. Version 0.3.2 recognizes private and loopback IP addresses, link-local IP addresses, single-label hostnames, and names ending in `.local`, `.localhost`, `.lan`, or `.home.arpa`. HTTP and HTTPS work on any port. It inspects the tab you open. On a matching address it checks for Seerr page settings before making a same-origin version check. Other local apps may appear in the extension’s match list but receive no script API requests.
+The script runs on local addresses on Seerr's default port, **5055**, over HTTP or HTTPS: private, loopback and link-local IP addresses, single-label hostnames, and names ending in `.local`, `.localhost`, `.lan`, or `.home.arpa`. For example `http://192.168.1.50:5055/` or `http://seerr.lan:5055/`. Other services on your network, on other ports, don't load it. On a matching address it still checks the page for Seerr's settings before making a same-origin version check.
 
-For a custom domain or reverse proxy outside those patterns, open **Violentmonkey → Dashboard → Edit → Settings → Custom @match**, enter the URL pattern alone (for example `https://seerr.example.com/*`), and save. Reload the Seerr tab after installing or changing a rule. In versions 0.3.0 and 0.3.1 the default matches only `http://localhost:5055/*`; use a custom match on a LAN address for those versions.
+**If your Seerr uses a different port, a reverse proxy, or a domain name**, tell your userscript manager the address you actually use: open **Violentmonkey → Dashboard → Edit → Settings → Custom @match**, enter the URL pattern alone (for example `http://192.168.1.50:8080/*` or `https://seerr.example.com/*`), and save. Use the exact scheme, host and port you type in the browser. This setting survives updates; don't edit the rules in the script itself, because an update would overwrite them. Reload the Seerr tab after installing or changing a rule.
+
+Version history of the default rules: 0.3.0 and 0.3.1 matched only `http://localhost:5055/*`; 0.3.2 matched local addresses on any port, so it loaded on most homelab pages; 0.3.3 limits that to port 5055.
 
 ## Updates
 

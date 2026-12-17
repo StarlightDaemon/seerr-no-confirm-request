@@ -54,3 +54,7 @@ The name Seerr Quick Request scored lowest in a conflict review against existing
 ## 2026-12-03 - Recognize local Seerr on any port
 
 Supersedes the 0.3.0 localhost placeholder. Use local URL patterns and inspect the opened document for Seerr public settings before checking its API version. Custom domains can opt in with a manager override. No network discovery or per-install IP belongs in the public script.
+
+## 2026-12-16 - Limit default local matching to port 5055
+
+Narrows the 2026-12-03 rule. Matching every port on every local address made the script load, and show as active in Violentmonkey, on nearly every homelab page, although it exited at once on non-Seerr pages. The default rules now keep the same local host patterns but require port 5055, Seerr's default. Installs on another port, behind a reverse proxy or on a domain add their address with Custom @match. The in-page check for Seerr settings stays as a second guard.

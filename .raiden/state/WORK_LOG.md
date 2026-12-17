@@ -21,3 +21,7 @@
 ## 2026-12-03
 
 - Workspace moved from Windows to construct-linux. CHANGELOG 0.3.0 entry now notes the later v0.2.2 release deletion (v0.3.0 is the only published release).
+
+## 2026-12-16
+
+- Operator reported the script appearing on almost every homelab page. Cause: 0.3.2 matched every port on local addresses. 0.3.3 requires port 5055 (README explains Custom @match for other ports, proxies and domains); address test rewritten.
