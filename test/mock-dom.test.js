@@ -316,15 +316,22 @@ const tests = {
     assert.deepStrictEqual(report.users, { error: '(unknown)' });
   },
 
-  async 'local address metadata covers different ports and excludes public lookalikes'() {
+  async 'local address metadata matches only port 5055 and excludes public lookalikes'() {
     const rules = [...SCRIPT.matchAll(/^\/\/ @include\s+\/(.+)\/$/gm)].map(([, re]) => new RegExp(re, 'i'));
+    assert.strictEqual(rules.length, 3);
     const matches = (url) => rules.some((rule) => rule.test(new URL(url).href));
-    for (const host of ['192.168.1.50:5055', '10.1.2.3:8090', '172.31.2.3', 'localhost:8999',
-      '[::1]:5055', '[fd12::1]', '[fe80::1]', 'media', 'media.home.arpa', 'server.local:8443']) {
-      assert.ok(matches('https://' + host + '/discover'), host);
+    for (const host of ['192.168.1.50', '10.1.2.3', '172.31.2.3', '127.0.0.1', '169.254.1.2', 'localhost',
+      '[::1]', '[fd12::1]', '[fe80::1]', 'media', 'media.home.arpa', 'server.local', 'seerr.lan']) {
+      assert.ok(matches('http://' + host + ':5055/discover'), host);
+      assert.ok(matches('https://' + host + ':5055/'), 'https ' + host);
     }
-    for (const host of ['example.com:5055', '192.168.1.50.example.com', '172.32.0.1',
-      'home.arpa.example.net', '8.8.8.8', '[2001:db8::1]']) {
+    // Other local apps: same hosts on other ports, or on the default port.
+    for (const host of ['192.168.1.50:8006', '10.1.2.3:8090', '172.31.2.3', 'localhost:8999', 'localhost:50551',
+      '[::1]:5056', '[fd12::1]', '[fe80::1]:443', 'media', 'media.home.arpa:7878', 'server.local:8443']) {
+      assert.ok(!matches('https://' + host + '/localhost:5055/'), host);
+    }
+    for (const host of ['example.com:5055', '192.168.1.50.example.com:5055', '172.32.0.1:5055',
+      'home.arpa.example.net:5055', '8.8.8.8:5055', '[2001:db8::1]:5055']) {
       assert.ok(!matches('http://' + host + '/localhost:5055/'), host);
     }
   },

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 — 2026-12-16
+
+- Match local addresses only on Seerr's default port 5055. Since 0.3.2 the script loaded on almost every homelab page (any port on any local address), even though it did nothing there. If your Seerr uses another port, a reverse proxy or a domain, add it under the script's **Settings → Custom @match**.
+
 ## 0.3.2 — 2026-12-03
 
 - Automatically recognize local Seerr on any port. Other local pages receive no API requests unless they contain the expected Seerr settings.
