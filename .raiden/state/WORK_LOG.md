@@ -38,3 +38,4 @@
 
 - Integrated the authentication, native click cleanup and documentation branches with the series lookup and cookie fixes in the local 0.3.4 candidate. Kept the default port 5055 rules from 0.3.3.
 - A regression test caught a late 403 clearing a newer lookup after Shift+Click. Rechecking cancellation after reading the error body fixed it. All 44 mock tests passed locally on Node 24. No publication or live testing.
+- PR #5 passed its initial GitHub CI run. Added the operator-approved tag release job and dated the 0.3.4 changelog for release. The publication job runs separately from the read-only tests.

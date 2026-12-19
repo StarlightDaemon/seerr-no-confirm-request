@@ -109,6 +109,6 @@ In your userscript manager, disable or delete **Seerr No-Confirm Request**, then
   2. Run the mock tests.
   3. Widen `testedVersion` and bump the script version.
   4. Run acceptance tests 1, 6, 7 and 8.
-- **Releases:** attach only `seerr-no-confirm-request.user.js` (the file name the update links point to). CI checks that the script, `package.json`, both root version fields in `package-lock.json` and the top `CHANGELOG.md` entry agree.
+- **Releases:** After approval, push a `vX.Y.Z` tag at the current tip of `main` with a dated changelog entry. GitHub Actions reruns the tests, checks the tag and publishes the top changelog entry with only `seerr-no-confirm-request.user.js` attached. CI checks that the script, `package.json`, both root version fields in `package-lock.json` and the top `CHANGELOG.md` entry agree.
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes. Licensed under the [MIT License](LICENSE).
