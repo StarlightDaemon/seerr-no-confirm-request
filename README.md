@@ -57,11 +57,12 @@ For Option A installs, the manager checks the latest GitHub release and updates 
 - **Version guard.** On a page with Seerr’s settings in its Next.js page data, the script makes one `GET /api/v1/status` call. If the version doesn't match `CONFIG.testedVersion` (3.5.x) or can't be read, the script stands down and every click behaves natively. It shows one notice per browser session. This is also what keeps it harmless on a page that isn't Seerr.
 - **Interception.** A capture-phase click listener runs before React. It acts only when the click is on the single button that follows a `/movie/{id}` or `/tv/{id}` link inside `[data-testid="title-card"]`. Everything else is left to Seerr: collections, the watchlist and hide buttons, modifier keys, and any unexpected structure.
 - **Movies.** It sends `POST /api/v1/request` with `{mediaType:"movie", mediaId, is4k:false}`.
-- **Series.** It sends `GET /api/v1/tv/{id}` and counts aired seasons, leaving out specials and empty seasons. This matches the rule the server uses for `"all"`.
+- **Series.** It sends a same-origin `GET /api/v1/tv/{id}`, rejects redirects, checks that the returned ID matches the card, and counts aired seasons, leaving out specials and empty seasons. This matches the rule the server uses for `"all"`.
   - **Up to `CONFIG.tv.maxSeasons` (5):** it sends `POST /api/v1/request` with `{mediaType:"tv", mediaId, seasons:"all", is4k:false}`. The server skips seasons that are already requested or available.
   - **More than 5, none aired yet, or the lookup fails:** the script re-clicks the button so Seerr's native season dialog opens.
+  - **Shift + Click during lookup** cancels the lookup for that title and opens the native dialog. It cannot cancel a request already sent.
 - **Server-side handling.** Requests go out same-origin with your existing login session. Seerr applies the default Radarr or Sonarr, its profile, folder and tags, and any override rules, the same as a native request.
-- **CSRF.** If CSRF protection is on, the script copies the `XSRF-TOKEN` cookie into the `X-XSRF-TOKEN` header.
+- **CSRF.** If CSRF protection is on, the script copies the `XSRF-TOKEN` cookie into the `X-XSRF-TOKEN` header. If the browser blocks reading cookies, no request is sent. Restore cookie access and retry, or use Shift + Click.
 - **Card state.** One CSS rule per title shows *Requesting… / Requested / Pending approval / Already requested*. After a reload, Seerr's own status badge takes over.
 - **Toasts.** Identical toasts merge into one with a repeat count, and no more than 4 show at once.
 

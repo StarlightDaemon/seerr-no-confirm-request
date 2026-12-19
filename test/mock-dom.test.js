@@ -158,7 +158,96 @@ const tests = {
     assert.strictEqual(posts()[0].opts.headers['X-XSRF-TOKEN'], 'abc/123');
   },
 
+  async 'tv: require a matching numeric series ID before requesting all seasons'() {
+    for (const id of [505, undefined, '202']) {
+      const { w, posts, reactSeen } = await setup({
+        tv: { 202: { status: 200, body: { id, seasons: seasons(1) } } }, requests: [ok()],
+      });
+      click(w, btn(w, 'tv', 202));
+      await tick(60);
+      assert.strictEqual(posts().length, 0);
+      assert.strictEqual(reactSeen.length, 1);
+      assert.strictEqual(css(w), '');
+    }
+  },
+  async 'tv: lookup stays on the page origin and rejects redirects'() {
+    const { w, calls } = await setup({ tv: { 202: seasons(6) } });
+    click(w, btn(w, 'tv', 202));
+    const { opts } = calls.find(({ url }) => url === '/api/v1/tv/202');
+    assert.strictEqual(opts.mode, 'same-origin');
+    assert.strictEqual(opts.credentials, 'same-origin');
+    assert.strictEqual(opts.redirect, 'error');
+    await tick(60);
+  },
+  async 'blocked cookie access sends nothing and permits retry'() {
+    const { w, posts } = await setup({ requests: [ok()] });
+    Object.defineProperty(w.document, 'cookie', {
+      configurable: true,
+      get() { throw new w.DOMException('private detail', 'SecurityError'); },
+    });
+    click(w, btn(w, 'movie', 101));
+    await tick();
+    assert.strictEqual(posts().length, 0);
+    assert.strictEqual(css(w), '');
+    assert.match(toasts(w)[0], /cookie access/i);
+    assert.doesNotMatch(toasts(w)[0], /private detail/);
+    delete w.document.cookie;
+    click(w, btn(w, 'movie', 101));
+    await tick();
+    assert.strictEqual(posts().length, 1);
+    assert.match(css(w), /Requested/);
+  },
+
   // ---- series ----
+  async 'tv: Shift+Click supersedes a pending lookup without posting or reopening the dialog'() {
+    for (const lookup of [seasons(2), seasons(6), { status: 500 }, { status: 401 }]) {
+      const { w, posts, reactSeen } = await setup({ tv: { 202: lookup }, requests: [ok()] });
+      const b = btn(w, 'tv', 202);
+      click(w, b);
+      click(w, b, { shiftKey: true });
+      await tick(60); // the mock deliberately resolves even after cancellation
+      assert.strictEqual(posts().length, 0);
+      assert.strictEqual(reactSeen.length, 1);
+      assert.strictEqual(css(w), '');
+      assert.deepStrictEqual(toasts(w), []);
+    }
+  },
+  async 'tv: native choice during response parsing ignores late results and errors'() {
+    for (const fail of [false, true]) {
+      const { w, posts, reactSeen } = await setup({ requests: [ok()] });
+      const fetch = w.fetch;
+      let aborted;
+      const b = btn(w, 'tv', 202);
+      w.fetch = (url, opts) => url === '/api/v1/tv/202'
+        ? Promise.resolve({ status: 200, ok: true, json: async () => {
+            click(w, b, { shiftKey: true });
+            aborted = opts.signal.aborted;
+            if (fail) throw new Error('cancelled');
+            return { id: 202, seasons: seasons(1) };
+          } })
+        : fetch(url, opts);
+      click(w, b);
+      await tick();
+      assert.strictEqual(aborted, true);
+      assert.strictEqual(posts().length, 0);
+      assert.strictEqual(reactSeen.length, 1);
+      assert.strictEqual(css(w), '');
+      assert.deepStrictEqual(toasts(w), []);
+    }
+  },
+  async 'tv: a cancelled lookup cannot clear or submit a newer request'() {
+    const tv = { 202: seasons(7) };
+    const { w, posts, reactSeen } = await setup({ tv, requests: [ok()] });
+    const b = btn(w, 'tv', 202);
+    click(w, b);
+    click(w, b, { shiftKey: true });
+    tv[202] = seasons(1);
+    click(w, b);
+    await tick(60);
+    assert.strictEqual(reactSeen.length, 1);
+    assert.strictEqual(posts().length, 1);
+    assert.match(css(w), /Requested/);
+  },
   async 'tv: ≤5 aired seasons → one all-seasons request'() {
     const { w, posts, reactSeen } = await setup({ tv: { 202: seasons(3, { unaired: 1 }) }, requests: [ok()] });
     click(w, btn(w, 'tv', 202));

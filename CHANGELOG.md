@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.4 — unreleased
+
+- Check that season data belongs to the selected series and reject redirected lookups. Unverified results open Seerr's dialog.
+- Shift+Click while counting seasons cancels the pending lookup for that title. Requests already sent are unaffected.
+- Restore the button and explain how to retry if the browser blocks cookie access.
+
 ## 0.3.3 — 2026-12-16
 
 - Match local addresses only on Seerr's default port 5055. Since 0.3.2 the script loaded on almost every homelab page (any port on any local address), even though it did nothing there. If your Seerr uses another port, a reverse proxy or a domain, add it under the script's **Settings → Custom @match**.

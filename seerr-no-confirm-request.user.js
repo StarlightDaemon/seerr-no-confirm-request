@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Seerr No-Confirm Request
 // @namespace    https://github.com/StarlightDaemon/seerr-no-confirm-request
-// @version      0.3.3
+// @version      0.3.4
 // @license      MIT
 // @description  One-click movie and series requests from Seerr poster cards. Shift+Click opens the native dialog.
 // @include      /^https?:\/\/(?:(?:10|127)(?:\.\d{1,3}){3}|(?:192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2}):5055\//
@@ -105,6 +105,7 @@
 
   // `${type}:${id}` → 'busy' | 'approved' | 'pending' | 'exists'
   const state = new Map();
+  const lookups = new Map(); // title key → AbortController, only while counting seasons
 
   // Buttons we re-click to open the native dialog; the next click on them is passed through.
   const nativePass = new WeakSet();
@@ -177,11 +178,22 @@
   // ---- Click interception --------------------------------------------------
   function onClick(event) {
     if (event.button !== 0) return;
-    if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return; // native dialog
     if (guard !== 'ok') return;
 
     const hit = resolveTarget(event.target);
     if (!hit) return;
+
+    if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) {
+      // A native choice supersedes a season lookup, never an already sent POST.
+      const key = keyOf(hit.type, hit.id);
+      const lookup = lookups.get(key);
+      if (lookup) {
+        lookups.delete(key);
+        lookup.abort();
+        clearState(key);
+      }
+      return;
+    }
 
     if (nativePass.has(hit.button)) {
       nativePass.delete(hit.button);
@@ -228,12 +240,18 @@
     const key = keyOf('tv', hit.id);
     setState(key, 'busy');
 
+    const lookup = new AbortController();
+    lookups.set(key, lookup);
     let seasons;
     try {
       const r = await fetch(`/api/v1/tv/${hit.id}`, {
+        signal: lookup.signal,
+        mode: 'same-origin',
+        redirect: 'error',
         credentials: 'same-origin',
         headers: { Accept: 'application/json' },
       });
+      if (lookup.signal.aborted) return;
       if (r.status === 401) {
         clearState(key);
         toast('Your Seerr session has expired. Log in again, then retry.', 'error');
@@ -241,7 +259,9 @@
       }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.json();
-      if (!body || !Array.isArray(body.seasons)) throw new Error('no season list');
+      if (lookup.signal.aborted) return;
+      if (body?.id !== hit.id) throw new Error('unexpected series ID');
+      if (!Array.isArray(body.seasons)) throw new Error('no season list');
       // Same rule as the server's seasons:'all' — no specials, no empty (unaired) seasons.
       const seen = new Set();
       seasons = 0;
@@ -253,10 +273,13 @@
         if (season.seasonNumber > 0 && season.episodeCount > 0) seasons++;
       }
     } catch (err) {
+      if (lookup.signal.aborted) return;
       log('season lookup failed', hit.id, err && err.message);
       clearState(key);
       openNative(hit, `Couldn't check seasons for ${hit.title}; opening the request dialog.`);
       return;
+    } finally {
+      if (lookups.get(key) === lookup) lookups.delete(key);
     }
 
     log('aired seasons', hit.id, seasons);
@@ -305,8 +328,14 @@
     log('submitting', key);
 
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
-    const xsrf = readCookie('XSRF-TOKEN'); // present only when CSRF protection is enabled
-    if (xsrf) headers['X-XSRF-TOKEN'] = xsrf;
+    try {
+      const xsrf = readCookie('XSRF-TOKEN'); // present only when CSRF protection is enabled
+      if (xsrf) headers['X-XSRF-TOKEN'] = xsrf;
+    } catch {
+      clearState(key);
+      toast('Could not read Seerr cookies. Check cookie access or Shift+Click for the native dialog.', 'error');
+      return;
+    }
 
     let response;
     try {
