@@ -2,9 +2,16 @@
 // Run: npm ci --ignore-scripts && npm test
 const { JSDOM } = require('jsdom');
 const fs = require('fs');
+const path = require('path');
 const assert = require('assert');
 
 const SCRIPT = fs.readFileSync(process.argv[2] || 'seerr-no-confirm-request.user.js', 'utf8');
+
+// Problems the mock server notices (e.g. a request nobody queued a reply for); the runner fails the test.
+const harnessErrors = [];
+
+// Seerr v3.5.2 isAuthenticated() middleware response when nobody is logged in.
+const loggedOut403 = { status: 403, body: { status: 403, error: 'You do not have permission to access this endpoint' } };
 
 const seerrPageData = '<script id="__NEXT_DATA__" type="application/json">' +
   JSON.stringify({ props: { currentSettings: {
@@ -32,9 +39,11 @@ const seasons = (n, { specials = true, unaired = 0 } = {}) => [
  * opts.version: status version (or Error / {status} for failure)
  * opts.tv: map tmdbId → season list | {status}
  * opts.requests: queue of responses for POST /api/v1/request
+ * opts.script: script source to run (default: the file under test)
+ * opts.pausedNoticeShown: pretend the paused notice was already shown this browser session
  */
 async function setup(opts = {}) {
-  const { origin = 'http://localhost:5055', version = '3.5.2', tv = {}, requests = [], cookie = '' } = opts;
+  const { origin = 'http://localhost:5055', version = '3.5.2', tv = {}, requests = [], cookie = '', script = SCRIPT } = opts;
   const dom = new JSDOM(
     `<!doctype html><html><head>${opts.pageData ?? seerrPageData}</head><body><div id="__next">
       ${card('movie', 101)}${card('tv', 202)}${card('collection', 303)}${card('movie', 404)}${card('tv', 505)}
@@ -43,6 +52,7 @@ async function setup(opts = {}) {
   );
   const w = dom.window;
   if (cookie) w.document.cookie = cookie;
+  if (opts.pausedNoticeShown) w.sessionStorage.setItem('seerr-no-confirm-request:paused-notice', '1');
   const calls = [];
   const queue = [...requests];
   const reply = (r) =>
@@ -63,12 +73,16 @@ async function setup(opts = {}) {
       if (!s) return reply({ status: 500, body: { message: 'boom' } });
       return reply(Array.isArray(s) ? { status: 200, body: { id: +m[1], seasons: s } } : s);
     }
-    if (url === '/api/v1/request') return reply(queue.shift());
+    if (url === '/api/v1/request') {
+      if (queue.length) return reply(queue.shift());
+      harnessErrors.push('POST /api/v1/request sent, but the test queued no reply for it');
+      return reply({ status: 599 });
+    }
     return reply({ status: 404 });
   };
   const reactSeen = [];
   w.document.getElementById('__next').addEventListener('click', (e) => reactSeen.push(e.target));
-  w.eval(SCRIPT);
+  w.eval(script);
   await tick(); // let the version check resolve
   const posts = () => calls.filter((c) => c.url === '/api/v1/request');
   return { w, calls, posts, reactSeen };
@@ -86,7 +100,10 @@ const ok = (status = 2) => ({ status: 201, body: { id: 9, status } });
 const tests = {
   // ---- movies ----
   async 'movie: one click submits one correct request'() {
-    const { w, posts, reactSeen } = await setup({ requests: [ok()] });
+    const { w, calls, posts, reactSeen } = await setup({ requests: [ok()] });
+    assert.strictEqual(calls[0].url, '/api/v1/status');
+    assert.strictEqual(calls[0].opts.mode, 'same-origin');
+    assert.strictEqual(calls[0].opts.credentials, 'same-origin');
     click(w, btn(w, 'movie', 101).querySelector('path'));
     await tick();
     assert.strictEqual(posts().length, 1);
@@ -137,12 +154,65 @@ const tests = {
         ok(),
       ],
     });
-    for (const re of [/session has expired/, /Movie Quota exceeded/, /HTTP 500/, /Couldn't reach Seerr/, /approved/]) {
+    for (const re of [/session has expired/, /^Seerr refused T-movie-101: Movie Quota exceeded\.$/, /HTTP 500/,
+      /Couldn't reach Seerr/, /approved/]) {
       click(w, btn(w, 'movie', 101));
       await tick();
       assert.match(toasts(w).at(-1), re);
     }
     assert.strictEqual(posts().length, 5);
+    // Five different messages: at most four toasts stay, and the oldest one goes first.
+    assert.strictEqual(toasts(w).length, 4);
+    assert.ok(!toasts(w).some((t) => /session has expired/.test(t)));
+  },
+  async 'movie: logged out (Seerr answers 403 from its login check) → session toast, retry allowed'() {
+    const { w, posts } = await setup({ requests: [loggedOut403, ok()] });
+    click(w, btn(w, 'movie', 101));
+    await tick();
+    assert.match(toasts(w)[0], /session has expired or you were logged out/);
+    assert.strictEqual(css(w), '');
+    click(w, btn(w, 'movie', 101));
+    await tick();
+    assert.strictEqual(posts().length, 2);
+    assert.match(toasts(w).at(-1), /requested and approved/);
+  },
+  async 'movie: other 403 refusals show Seerr\'s reason, not the session toast'() {
+    const { w } = await setup({
+      requests: [
+        { status: 403, body: { status: 403, error: 'Blocked by proxy' } },
+        { status: 403, body: { message: 'You do not have permission to request movies.' } },
+        { status: 403 },
+      ],
+    });
+    for (const re of [/^Seerr refused T-movie-101: Blocked by proxy$/,
+      /^Seerr refused T-movie-101: You do not have permission to request movies\.$/,
+      /^Seerr refused T-movie-101: not permitted$/]) {
+      click(w, btn(w, 'movie', 101));
+      await tick();
+      assert.match(toasts(w).at(-1), re);
+    }
+  },
+  async 'movie: 201 without a request body is not reported as success'() {
+    for (const reply of [{ status: 201 }, { status: 201, body: {} }]) {
+      const { w, posts } = await setup({ requests: [reply] });
+      click(w, btn(w, 'movie', 101));
+      await tick();
+      assert.match(toasts(w)[0], /^Seerr accepted T-movie-101, but the response was unexpected\. Check Requests\.$/);
+      assert.match(css(w), /Pending approval/);
+      click(w, btn(w, 'movie', 101));
+      await tick();
+      assert.strictEqual(posts().length, 1);
+      assert.match(toasts(w).at(-1), /already requested/);
+    }
+  },
+  async 'movie: title falls back to the TMDB id; toasts dismiss on click'() {
+    const { w } = await setup({ requests: [ok()] });
+    w.document.querySelector('a[href="/movie/101"] h1').remove();
+    click(w, btn(w, 'movie', 101));
+    await tick();
+    assert.match(toasts(w)[0], /^TMDB 101 requested and approved\.$/);
+    click(w, w.document.querySelector('#seerr-no-confirm-request-toasts > div'));
+    assert.strictEqual(toasts(w).length, 0);
   },
   async 'movie: 202 is not reported as success'() {
     const { w } = await setup({ requests: [{ status: 202, body: { message: 'odd' } }] });
@@ -235,6 +305,27 @@ const tests = {
       assert.deepStrictEqual(toasts(w), []);
     }
   },
+  async 'tv: a late logged-out 403 cannot clear a newer lookup after Shift+Click'() {
+    const { w, posts, reactSeen } = await setup({ tv: { 202: seasons(1) }, requests: [ok()] });
+    const fetch = w.fetch;
+    const b = btn(w, 'tv', 202);
+    w.fetch = async () => ({
+      status: 403, ok: false,
+      json: async () => {
+        w.fetch = fetch;
+        click(w, b, { shiftKey: true });
+        click(w, b);
+        return loggedOut403.body;
+      },
+    });
+    click(w, b);
+    await tick(60);
+    assert.strictEqual(reactSeen.length, 1);
+    assert.strictEqual(posts().length, 1);
+    assert.strictEqual(toasts(w).length, 1);
+    assert.match(toasts(w)[0], /requested and approved/);
+    assert.match(css(w), /Requested/);
+  },
   async 'tv: a cancelled lookup cannot clear or submit a newer request'() {
     const tv = { 202: seasons(7) };
     const { w, posts, reactSeen } = await setup({ tv, requests: [ok()] });
@@ -249,11 +340,13 @@ const tests = {
     assert.match(css(w), /Requested/);
   },
   async 'tv: ≤5 aired seasons → one all-seasons request'() {
-    const { w, posts, reactSeen } = await setup({ tv: { 202: seasons(3, { unaired: 1 }) }, requests: [ok()] });
+    const { w, calls, posts, reactSeen } = await setup({ tv: { 202: seasons(3, { unaired: 1 }) }, requests: [ok()] });
     click(w, btn(w, 'tv', 202));
     await tick(60);
     assert.strictEqual(posts().length, 1);
     assert.deepStrictEqual(JSON.parse(posts()[0].opts.body), { mediaType: 'tv', mediaId: 202, seasons: 'all', is4k: false });
+    const lookup = calls.find((c) => c.url === '/api/v1/tv/202');
+    assert.strictEqual(lookup.opts.credentials, 'same-origin');
     assert.strictEqual(reactSeen.length, 0);
     assert.match(toasts(w)[0], /T-tv-202 \(3 seasons\) requested and approved/);
     assert.match(css(w), /a\[href="\/tv\/202"\][^{]*::after\{content:"Requested"\}/);
@@ -288,6 +381,25 @@ const tests = {
     assert.strictEqual(posts().length, 0);
     assert.strictEqual(reactSeen.length, 1);
   },
+  async 'tv: logged out during season lookup → session toast, no dialog'() {
+    for (const reply of [loggedOut403, { status: 401, body: { message: 'x' } }]) {
+      const { w, posts, reactSeen } = await setup({ tv: { 202: reply } });
+      click(w, btn(w, 'tv', 202));
+      await tick(60);
+      assert.strictEqual(posts().length, 0);
+      assert.strictEqual(reactSeen.length, 0, 'native dialog opened although nobody is logged in');
+      assert.match(toasts(w)[0], /session has expired or you were logged out/);
+      assert.strictEqual(css(w), '');
+    }
+  },
+  async 'tv: other 403 on season lookup → native dialog'() {
+    const { w, posts, reactSeen } = await setup({ tv: { 202: { status: 403, body: { message: 'nope' } } } });
+    click(w, btn(w, 'tv', 202));
+    await tick(60);
+    assert.strictEqual(posts().length, 0);
+    assert.strictEqual(reactSeen.length, 1);
+    assert.match(toasts(w)[0], /Couldn't check seasons/);
+  },
   async 'tv: 202 from server → already requested/available'() {
     const { w } = await setup({ tv: { 202: seasons(2) }, requests: [{ status: 202, body: { message: 'No seasons available to request' } }] });
     click(w, btn(w, 'tv', 202));
@@ -312,14 +424,41 @@ const tests = {
     assert.strictEqual(reactSeen[0].closest('button'), btn(w, 'tv', 202));
   },
 
+  async 'tv: a fallback click that never fires leaves no pass-through mark'() {
+    const { w, calls, reactSeen } = await setup({ tv: { 202: seasons(6) } });
+    const b = btn(w, 'tv', 202);
+    b.click = () => {}; // the synthetic re-click is lost (e.g. the button was briefly disabled)
+    click(w, b);
+    await tick(60);
+    assert.strictEqual(reactSeen.length, 0);
+    click(w, b); // the next plain click must be handled by the script again, not passed to the dialog
+    await tick(60);
+    assert.strictEqual(calls.filter((c) => c.url.startsWith('/api/v1/tv/')).length, 2);
+    assert.strictEqual(reactSeen.length, 0);
+  },
+
   async 'tv: malformed or repeated season rows keep the request native'() {
-    for (const row of [{ seasonNumber: 6 }, { seasonNumber: 5, episodeCount: 1 }]) {
-      const { w, posts, reactSeen } = await setup({ tv: { 202: [...seasons(5), row] } });
+    // Each list would count as 3 or 4 seasons (under the one-click limit) if the row were accepted.
+    for (const row of [{ seasonNumber: 4 }, { seasonNumber: 3, episodeCount: 1 }, { seasonNumber: -1, episodeCount: 2 },
+      { seasonNumber: 4, episodeCount: -1 }, { seasonNumber: 1.5, episodeCount: 3 }, null]) {
+      const { w, posts, reactSeen } = await setup({ tv: { 202: [...seasons(3), row] } });
       click(w, btn(w, 'tv', 202));
       await tick(60);
-      assert.strictEqual(posts().length, 0);
-      assert.strictEqual(reactSeen.length, 1);
+      assert.strictEqual(posts().length, 0, JSON.stringify(row));
+      assert.strictEqual(reactSeen.length, 1, JSON.stringify(row));
+      assert.match(toasts(w)[0], /Couldn't check seasons/, JSON.stringify(row));
     }
+  },
+  async 'tv: one-click series can be switched off in CONFIG'() {
+    const script = SCRIPT.replace(/(tv: \{\s*enabled: )true/, '$1false');
+    assert.notStrictEqual(script, SCRIPT, 'CONFIG.tv.enabled not found');
+    const { w, calls, posts, reactSeen } = await setup({ script, tv: { 202: seasons(2) }, requests: [ok()] });
+    click(w, btn(w, 'tv', 202));
+    click(w, btn(w, 'movie', 101));
+    await tick(60);
+    assert.strictEqual(calls.filter((c) => c.url.startsWith('/api/v1/tv/')).length, 0);
+    assert.strictEqual(reactSeen.length, 1);
+    assert.strictEqual(posts().length, 1);
   },
   async 'tv: fallback never clicks a card reused for another title'() {
     const { w, posts, reactSeen } = await setup({ tv: { 202: seasons(6) } });
@@ -340,10 +479,12 @@ const tests = {
     click(w, btn(w, 'movie', 101), { shiftKey: true });
     click(w, btn(w, 'tv', 202), { shiftKey: true });
     click(w, btn(w, 'movie', 101), { ctrlKey: true });
+    click(w, btn(w, 'movie', 101), { altKey: true });
+    click(w, btn(w, 'movie', 101), { metaKey: true });
     click(w, btn(w, 'movie', 101), { button: 1 });
     await tick();
     assert.strictEqual(posts().length, 0);
-    assert.strictEqual(reactSeen.length, 6);
+    assert.strictEqual(reactSeen.length, 8);
   },
   async 'unknown structure falls back to native'() {
     const { w, posts, reactSeen } = await setup();
@@ -353,6 +494,21 @@ const tests = {
     await tick();
     assert.strictEqual(posts().length, 0);
     assert.strictEqual(reactSeen.length, 1);
+  },
+  async 'out-of-range ids and a button outside the card layout pass through'() {
+    const { w, posts, reactSeen } = await setup();
+    const b = btn(w, 'movie', 404);
+    for (const href of ['/movie/0', '/movie/99999999999999999999']) {
+      b.parentElement.previousElementSibling.setAttribute('href', href);
+      click(w, b);
+    }
+    // Button directly inside the card, with the link outside the card.
+    w.document.getElementById('__next').insertAdjacentHTML('beforeend',
+      '<a href="/movie/777"></a><div data-testid="title-card"><button id="loose">Request</button></div>');
+    click(w, w.document.getElementById('loose'));
+    await tick();
+    assert.strictEqual(posts().length, 0);
+    assert.strictEqual(reactSeen.length, 3);
   },
   async 'unknown wrapper and disabled request button pass through'() {
     const { w, posts, reactSeen } = await setup();
@@ -388,7 +544,7 @@ const tests = {
       '/api/v1/user?take=100&skip=0': { results: { extraField: marker } },
     };
     let output;
-    const source = fs.readFileSync('tools/probe.js', 'utf8');
+    const source = fs.readFileSync(path.join(__dirname, '..', 'tools', 'probe.js'), 'utf8');
     await require('node:vm').runInNewContext(source, {
       fetch: async (path) => ({ ok: true, json: async () => {
         if (!(path in bodies)) throw new Error(marker);
@@ -445,6 +601,14 @@ const tests = {
     assert.match(toasts(w)[0], /paused: Seerr 3\.6\.0 hasn't been tested/);
     assert.strictEqual(w.sessionStorage.getItem('seerr-no-confirm-request:paused-notice'), '1');
   },
+  async 'guard: paused notice is not repeated in the same browser session'() {
+    const { w, posts, reactSeen } = await setup({ version: '3.6.0', pausedNoticeShown: true });
+    click(w, btn(w, 'movie', 101));
+    await tick();
+    assert.strictEqual(posts().length, 0);
+    assert.strictEqual(reactSeen.length, 1);
+    assert.strictEqual(toasts(w).length, 0);
+  },
   async 'guard: status failure → native'() {
     const { w, posts, reactSeen } = await setup({ version: new TypeError('down') });
     click(w, btn(w, 'movie', 101));
@@ -469,10 +633,18 @@ const tests = {
   },
 };
 
+// A script error inside a promise would otherwise end the whole run; count it against the current test.
+process.on('unhandledRejection', (e) => harnessErrors.push(`unhandled rejection: ${e && e.message}`));
+
 (async () => {
   let failed = 0;
   for (const [name, fn] of Object.entries(tests)) {
-    try { await fn(); console.log('PASS', name); }
+    harnessErrors.length = 0;
+    try {
+      await fn();
+      if (harnessErrors.length) throw new Error(harnessErrors.join('; '));
+      console.log('PASS', name);
+    }
     catch (e) { failed++; console.log('FAIL', name, '\n  ', e.message); }
   }
   console.log(failed ? `${failed} failed` : `all ${Object.keys(tests).length} passed`);

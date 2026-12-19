@@ -5,6 +5,9 @@
 - Check that season data belongs to the selected series and reject redirected lookups. Unverified results open Seerr's dialog.
 - Shift+Click while counting seasons cancels the pending lookup for that title. Requests already sent are unaffected.
 - Restore the button and explain how to retry if the browser blocks cookie access.
+- Show a session-expired notice for Seerr's logged-out 403 response. Other refusals display Seerr's reason.
+- Clear the native click marker even when the fallback click does not reach the script.
+- Expand regression coverage and check both lockfile versions in CI.
 
 ## 0.3.3 — 2026-12-16
 

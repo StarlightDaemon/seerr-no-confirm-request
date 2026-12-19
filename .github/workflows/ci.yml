@@ -27,6 +27,7 @@ jobs:
         run: |
           script=$(sed -n 's|^// @version[[:space:]]*\([0-9][^[:space:]]*\).*|\1|p' seerr-no-confirm-request.user.js | head -n1)
           pkg=$(node -p "require('./package.json').version")
+          lock=$(node -p "const l = require('./package-lock.json'); l.version === l.packages[''].version ? l.version : 'mismatch'")
           log=$(sed -n 's|^## \([0-9][0-9.]*\).*|\1|p' CHANGELOG.md | head -n1)
-          echo "userscript=$script package.json=$pkg changelog=$log"
-          [ -n "$script" ] && [ "$script" = "$pkg" ] && [ "$pkg" = "$log" ]
+          echo "userscript=$script package.json=$pkg package-lock.json=$lock changelog=$log"
+          [ -n "$script" ] && [ "$script" = "$pkg" ] && [ "$pkg" = "$lock" ] && [ "$pkg" = "$log" ]
