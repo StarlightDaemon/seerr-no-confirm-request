@@ -26,19 +26,26 @@ Run these against a live Seerr after install or after widening `testedVersion`. 
 
 ## 0.3.4 results
 
-On 2026-12-19, the released userscript ran in a disposable Firefox 153.9.0 ESR profile with Violentmonkey 2.50.0 against Seerr 3.5.2. The operator signed in. Only one movie was authorized for submission. The browser blocked media submissions during the series tests. The table distinguishes live observations from fixtures and untested paths.
+On 2026-12-19, the released userscript ran in a disposable Firefox 153.9.0 ESR profile with Violentmonkey 2.50.0 against Seerr 3.5.2. The operator signed in. The two passes authorized one movie and one single-season series. Other signed-in submissions were blocked in the test browser. The table distinguishes live observations from fixtures and untested paths.
 
 | Tests | Result | Evidence and limits |
 |---|---|---|
-| 1, 14 | Partial | An absent movie with no prior request returned HTTP 201. Seerr reported one approved request, an external service link and an active download. The default service choice, profiles, sizing and Sonarr were not independently verified. |
+| 1 | Passed | An absent movie with no prior request returned HTTP 201. Seerr showed one approved request linked to its default non-4K Radarr service. The movie later became available. |
 | 2, 3 | Passed | Five rapid clicks on the live card produced one POST. The browser guard saw no duplicate attempt. The card showed *Requested*. Two more clicks produced a single ×2 notice and the request count stayed at one. |
+| 4 | Deferred | No second-user duplicate was attempted. Test 2 covers same-user repeats only. |
 | 5 | Passed | An available movie had no Request button. |
+| 6 | Passed | A 1985 series had one six-episode season, no library entry and no requests. A single click sent one all-seasons POST and received HTTP 201. Seerr confirmed approval for season 1, a link to the default non-4K Sonarr service and download activity. |
 | 7, 8 | Passed | A seven-season series opened one native dialog. Shift + Click opened the native movie and series dialogs. The dialogs were cancelled. The series had zero requests afterward. |
-| 10 | Partial | In a separate signed-out profile, a synthetic card triggered a real series lookup. HTTP 401 produced the session notice, cleared the busy state and opened no dialog. Cross-tab logout, movie submission and the 403 variant were not exercised live. |
-| 12 | Partial | Native modifier clicks worked on Discover, search and a genre page after client-side navigation. Only search was used for a real submission. |
+| 9 | Partial | The collection page opened the native movie selector and cancelled without submission. Its Request Collection control was outside a poster card. No collection poster was found. |
+| 10 | Partial | Seerr redirected the original tab to login on focus. On a second pass, a queued click on a real series card after logout returned 403 before redirection. A synthetic movie card on the signed-out page received 403 on submission. Both showed the session notice, cleared the busy state and opened no dialog. A separate signed-out series fixture received 401. The real movie card did not remain clickable through logout. |
+| 11 | Not applicable here | All accounts on this instance auto-approve. Pending approval remains covered by the mock suite. |
+| 12 | Partial | After client-side navigation, plain clicks on Discover, a genre page and search each reached the submission handler. A browser guard blocked the extra POSTs and the script offered a retry. Only search was used for real submissions. |
 | 13 | Passed | Reloading replaced the script label with Seerr's native badge. |
+| 14 | Partial | Both service IDs matched Seerr's configured defaults. Seerr did not report explicit profile or folder selections on the requests. Downstream profiles, tags and sizing were not independently verified. |
+| 15 | Passed | A temporary version mismatch produced one pause notice and a native dialog. Reloading did not repeat the notice. The original source was restored and verified in the editor. |
+| 16 | Passed | With the script disabled, the script’s status fetch disappeared and clicking Request opened the native dialog. Re-enabling restored the status fetch. |
 | 17 | Partial | Seerr matched on port 5055 without a custom rule. A local non-Seerr fixture on 5055 received no API calls, showed no notice and retained native clicks. |
 | 18 | Passed | Shift + Click while the real lookup was busy aborted it, cleared the busy state and opened one dialog. No media submission was attempted. |
-| 4, 6, 9, 11, 15, 16, 19 | Not run live | No second-user duplicate, short-series submission, collection, approval-queue account, forced version mismatch, disabled-script reload or alternate-port configuration was tested. |
+| 19 | Deferred | The operator deferred testing the alternate address. |
 
 All 44 mock tests also passed. No userscript change was required.
