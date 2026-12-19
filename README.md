@@ -22,7 +22,7 @@ A userscript for [Seerr](https://github.com/seerr-team/seerr). Click a poster's 
 | Browser | Firefox |
 | Userscript manager | [Violentmonkey](https://violentmonkey.github.io/) (the one this is tested with) |
 | Permissions | `@grant none`; the page makes no requests outside Seerr (the manager itself checks GitHub for updates) |
-| Status | On 2026-12-03 the operator confirmed v0.3.2 working on local Seerr in Firefox with Violentmonkey. See [Acceptance tests](docs/ACCEPTANCE-TESTS.md) |
+| Status | Selected v0.3.4 checks passed on Seerr 3.5.2 with Firefox ESR and Violentmonkey on 2026-12-19. See [results and coverage gaps](docs/ACCEPTANCE-TESTS.md#034-results) |
 
 ## Install
 
@@ -73,7 +73,7 @@ For Option A installs, the manager checks the latest GitHub release and updates 
 | 201 | Success toast (series show their season count). The card shows *Requested* or *Pending approval*. |
 | 202 (series) | Every season is already requested or available. The card shows *Already requested*. |
 | 409 | The card shows *Already requested*. |
-| 401, or 403 from Seerr's login check | "Session expired or logged out" toast. The button is restored. (Seerr 3.5 answers a logged-out request with a 403 whose `error` reads "You do not have permission to access this endpoint".) |
+| 401, or 403 from Seerr's login check | "Session expired or logged out" toast. The button is restored. (Seerr can return 401 or a 403 whose `error` reads "You do not have permission to access this endpoint".) |
 | other 403 | Seerr's reason is shown (quota, permission or blocklist). The button is restored. |
 | other or network error | Error toast. The button is restored, and you can click to retry or Shift + Click for native. |
 
