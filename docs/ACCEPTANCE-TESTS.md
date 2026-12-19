@@ -41,7 +41,7 @@ On 2026-12-19, the released userscript ran in a disposable Firefox 153.9.0 ESR p
 | 11 | Not applicable here | All accounts on this instance auto-approve. Pending approval remains covered by the mock suite. |
 | 12 | Partial | After client-side navigation, plain clicks on Discover, a genre page and search each reached the submission handler. A browser guard blocked the extra POSTs and the script offered a retry. Only search was used for real submissions. |
 | 13 | Passed | Reloading replaced the script label with Seerr's native badge. |
-| 14 | Partial | Both service IDs matched Seerr's configured defaults. Seerr did not report explicit profile or folder selections on the requests. Downstream profiles, tags and sizing were not independently verified. |
+| 14 | Partial | Both service IDs, assigned quality profiles and root folders matched Seerr's defaults. Sonarr showed files for all six episodes. Radarr showed the movie downloaded at its upgrade cutoff and within the configured size range. Each title had one tag. No cross-quality fallback or comparison against a prior sizing configuration was performed. |
 | 15 | Passed | A temporary version mismatch produced one pause notice and a native dialog. Reloading did not repeat the notice. The original source was restored and verified in the editor. |
 | 16 | Passed | With the script disabled, the script’s status fetch disappeared and clicking Request opened the native dialog. Re-enabling restored the status fetch. |
 | 17 | Partial | Seerr matched on port 5055 without a custom rule. A local non-Seerr fixture on 5055 received no API calls, showed no notice and retained native clicks. |
