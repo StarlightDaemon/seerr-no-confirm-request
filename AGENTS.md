@@ -23,7 +23,7 @@ This repo runs a RAIDEN Instance control plane in `.raiden/`.
 
 ## RAIDEN Tooling
 
-Lives in the central RAIDEN framework repo (path is operator-specific; recorded in `.raiden/local/README.md`) — not in this repo. Invoke from there with `--instance <this-repo-path>`.
+Lives in the central RAIDEN framework repo (its location is operator-specific: `.raiden/local/README.md` says it is the operator's central Windows checkout) — not in this repo. Invoke from there with `--instance <this-repo-path>`.
 
 ## Standing delegation v1 (operator: StarlightDaemon)
 Applies to every agent working in this repo: Claude Code, Codex, Gemini CLI.

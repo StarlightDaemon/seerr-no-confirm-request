@@ -20,3 +20,6 @@ Run these against a live Seerr after install or after widening `testedVersion`. 
 | 14 | Radarr / Sonarr | Title added with the configured profiles (Radarr's trickle-down sizing intact) |
 | 15 | Set `testedVersion` to a non-matching value, then reload | "Paused" notice; native two-step behaviour |
 | 16 | Script disabled, then reload | Native two-step behaviour returns |
+| 17 | Without Custom @match, open local Seerr on port 5055 and a different local service on another host on port 5055 | One-click works in Seerr. The other service receives no script status call, toast or click interception |
+| 18 | Use Shift + Click while a series lookup is still pending | One native dialog opens. No automatic request follows when the lookup completes |
+| 19 | Open Seerr on another port without a custom rule, then add its exact Custom @match and reload | Native behavior before adding the rule and one-click afterward |
