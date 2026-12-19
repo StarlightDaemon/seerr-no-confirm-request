@@ -7,9 +7,9 @@ For another operator-run regression pass, use throwaway titles and record the in
 ## Before you start
 
 - [ ] Installed script is **0.3.0**: in the userscript manager, script name "Seerr No-Confirm Request", version 0.3.0. If an old "Seerr Quick Request" copy or two copies exist, delete them and reinstall using the README.
-- [ ] **Custom match** is set to your Seerr address (Settings tab of the script), for example `https://seerr.example.com/*`. Without it the script does not run on your server.
+- [ ] **Custom @match** is set to your Seerr address (Settings tab of the script), for example `https://seerr.example.com/*`. Without it the script does not run on your server.
 - [ ] Logged in to Seerr as an **admin** (auto-approve). Test 11 needs a second, non-auto-approve user.
-- [ ] Pick **throwaway titles** you are happy to request, because tests 6 and 14 create real Sonarr/Radarr entries. You will delete them afterwards.
+- [ ] Pick **throwaway titles** you are happy to request, because test 6 creates a real Sonarr entry and test 11 a real request (test 14 only checks them). You will delete them afterwards.
   - Series A: 5 or fewer aired seasons, not yet requested.
   - Series B: more than 5 aired seasons, not yet requested.
   - A movie for test 8, not yet requested.
@@ -34,8 +34,8 @@ For another operator-run regression pass, use throwaway titles and record the in
 ## Cleanup (after the run)
 
 - [ ] Delete or unmonitor the throwaway series and movies in Sonarr and Radarr, and delete the test requests in Seerr.
-- [ ] `testedVersion` is back to `3.5.x` and `CONFIG.debug` is `false`.
-- [ ] Script is enabled and still shows version 0.3.0, with Custom match intact.
+- [ ] `testedVersion` is back to its original regular expression (`/^3\.5\.\d+$/`) and `CONFIG.debug` is `false`.
+- [ ] Script is enabled and still shows version 0.3.0, with Custom @match intact.
 - [ ] Log back in on the admin account if test 10 logged you out.
 
 ## If something fails

@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
 
 permissions:
@@ -27,6 +28,35 @@ jobs:
         run: |
           script=$(sed -n 's|^// @version[[:space:]]*\([0-9][^[:space:]]*\).*|\1|p' seerr-no-confirm-request.user.js | head -n1)
           pkg=$(node -p "require('./package.json').version")
+          lock=$(node -p "const l = require('./package-lock.json'); l.version === l.packages[''].version ? l.version : 'mismatch'")
           log=$(sed -n 's|^## \([0-9][0-9.]*\).*|\1|p' CHANGELOG.md | head -n1)
-          echo "userscript=$script package.json=$pkg changelog=$log"
-          [ -n "$script" ] && [ "$script" = "$pkg" ] && [ "$pkg" = "$log" ]
+          echo "userscript=$script package.json=$pkg package-lock.json=$lock changelog=$log"
+          test -n "$script"
+          test "$script" = "$pkg"
+          test "$pkg" = "$lock"
+          test "$pkg" = "$log"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            test "$GITHUB_REF_NAME" = "v$pkg"
+            sed -n '/^## /{p;q;}' CHANGELOG.md | grep -Eq '^## [0-9.]+ — [0-9]{4}-[0-9]{2}-[0-9]{2}$'
+          fi
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish the tested userscript from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          notes="$RUNNER_TEMP/release-notes.md"
+          awk '/^## / { if (++section == 2) exit; next } section == 1 { print }' CHANGELOG.md > "$notes"
+          grep -q '^- ' "$notes"
+          gh release create "$GITHUB_REF_NAME" seerr-no-confirm-request.user.js \
+            --verify-tag --latest --title "Seerr No-Confirm Request $GITHUB_REF_NAME" --notes-file "$notes"

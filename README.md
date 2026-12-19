@@ -18,7 +18,7 @@ A userscript for [Seerr](https://github.com/seerr-team/seerr). Click a poster's 
 
 | Item | Value |
 |---|---|
-| Seerr | 3.5.x, on any address (verified against upstream v3.5.2 source; other versions make the script stand down) |
+| Seerr | 3.5.x, automatically on local addresses using port 5055 or on other addresses with a Custom @match (verified against upstream v3.5.2 source; versions outside 3.5.x make the script stand down) |
 | Browser | Firefox |
 | Userscript manager | [Violentmonkey](https://violentmonkey.github.io/) (the one this is tested with) |
 | Permissions | `@grant none`; the page makes no requests outside Seerr (the manager itself checks GitHub for updates) |
@@ -54,15 +54,16 @@ For Option A installs, the manager checks the latest GitHub release and updates 
 
 ## How it works
 
-- **Version guard.** On a page with Seerr’s settings in its Next.js page data, the script makes one `GET /api/v1/status` call. If the version doesn't match `CONFIG.testedVersion` (3.5.x) or can't be read, the script stands down and every click behaves natively. It shows one notice per browser session. This is also what keeps it harmless on a page that isn't Seerr.
+- **Version guard.** On a page with Seerr's settings in its Next.js page data, the script makes one `GET /api/v1/status` call. If the version doesn't match `CONFIG.testedVersion` (3.5.x) or can't be read, the script stands down and every click behaves natively. It shows one notice per browser session. This is also what keeps it harmless on a page that isn't Seerr.
 - **Interception.** A capture-phase click listener runs before React. It acts only when the click is on the single button that follows a `/movie/{id}` or `/tv/{id}` link inside `[data-testid="title-card"]`. Everything else is left to Seerr: collections, the watchlist and hide buttons, modifier keys, and any unexpected structure.
 - **Movies.** It sends `POST /api/v1/request` with `{mediaType:"movie", mediaId, is4k:false}`.
-- **Series.** It sends `GET /api/v1/tv/{id}` and counts aired seasons, leaving out specials and empty seasons. This matches the rule the server uses for `"all"`.
+- **Series.** It sends a same-origin `GET /api/v1/tv/{id}`, rejects redirects, checks that the returned ID matches the card, and counts aired seasons, leaving out specials and empty seasons. This matches the rule the server uses for `"all"`.
   - **Up to `CONFIG.tv.maxSeasons` (5):** it sends `POST /api/v1/request` with `{mediaType:"tv", mediaId, seasons:"all", is4k:false}`. The server skips seasons that are already requested or available.
-  - **More than 5, none aired yet, or the lookup fails:** the script re-clicks the button so Seerr's native season dialog opens.
+  - **More than 5, none aired yet, or the lookup fails:** the script re-clicks the button so Seerr's native season dialog opens. If the lookup shows you're logged out, you get the session toast instead.
+  - **Shift + Click during lookup** cancels the lookup for that title and opens the native dialog. It cannot cancel a request already sent.
 - **Server-side handling.** Requests go out same-origin with your existing login session. Seerr applies the default Radarr or Sonarr, its profile, folder and tags, and any override rules, the same as a native request.
-- **CSRF.** If CSRF protection is on, the script copies the `XSRF-TOKEN` cookie into the `X-XSRF-TOKEN` header.
-- **Card state.** One CSS rule per title shows *Requesting… / Requested / Pending approval / Already requested*. After a reload, Seerr's own status badge takes over.
+- **CSRF.** If CSRF protection is on, the script copies the `XSRF-TOKEN` cookie into the `X-XSRF-TOKEN` header. If the browser blocks reading cookies, no request is sent. Restore cookie access and retry, or use Shift + Click.
+- **Card state.** Per-title CSS rules show *Requesting… / Requested / Pending approval / Already requested*. After a reload, Seerr's own status badge takes over.
 - **Toasts.** Identical toasts merge into one with a repeat count, and no more than 4 show at once.
 
 ### Responses
@@ -72,15 +73,15 @@ For Option A installs, the manager checks the latest GitHub release and updates 
 | 201 | Success toast (series show their season count). The card shows *Requested* or *Pending approval*. |
 | 202 (series) | Every season is already requested or available. The card shows *Already requested*. |
 | 409 | The card shows *Already requested*. |
-| 401 | "Session expired" toast. The button is restored. |
-| 403 | Seerr's message is shown (quota, permission or blocklist). The button is restored. |
+| 401, or 403 from Seerr's login check | "Session expired or logged out" toast. The button is restored. (Seerr 3.5 answers a logged-out request with a 403 whose `error` reads "You do not have permission to access this endpoint".) |
+| other 403 | Seerr's reason is shown (quota, permission or blocklist). The button is restored. |
 | other or network error | Error toast. The button is restored, and you can click to retry or Shift + Click for native. |
 
 The script never reports success unless it gets a 201 with a request body back.
 
 ## Configuration
 
-Behaviour settings are in the `CONFIG` block at the top of the script: `testedVersion`, `tv.enabled`, `tv.maxSeasons` and `debug`. Editing the script is overwritten by an update, so re-apply your changes afterwards, or turn off updates for the script. The Seerr address is **not** set here; see [Set your Seerr address](#set-your-seerr-address).
+Behaviour settings are in the `CONFIG` block at the top of the script: `testedVersion`, `tv.enabled`, `tv.maxSeasons`, `debug`, `toastMs` and `errorToastMs`. Edits to the script are overwritten by an update, so re-apply your changes afterwards, or turn off updates for the script. The Seerr address is **not** set here; see [Set your Seerr address](#set-your-seerr-address).
 
 Set `CONFIG.debug = true` to log decisions and HTTP status codes to the browser console. Cookies, headers and tokens are never logged.
 
@@ -96,7 +97,7 @@ Set `CONFIG.debug = true` to log decisions and HTTP status codes to the browser 
 
 ## Rollback
 
-In your userscript manager, disable or delete **Seerr No-Confirm Request**, then reload Seerr. Requests that were already submitted remain, and are handled by Seerr and Radarr as usual.
+In your userscript manager, disable or delete **Seerr No-Confirm Request**, then reload Seerr. Requests that were already submitted remain, and are handled by Seerr and Radarr or Sonarr as usual.
 
 ## Development
 
@@ -108,6 +109,6 @@ In your userscript manager, disable or delete **Seerr No-Confirm Request**, then
   2. Run the mock tests.
   3. Widen `testedVersion` and bump the script version.
   4. Run acceptance tests 1, 6, 7 and 8.
-- **Releases:** attach only `seerr-no-confirm-request.user.js` (the file name the update links point to). Keep the version in the script, `package.json` and `CHANGELOG.md` identical; CI checks this.
+- **Releases:** After approval, push a `vX.Y.Z` tag at the current tip of `main` with a dated changelog entry. GitHub Actions reruns the tests, checks the tag and publishes the top changelog entry with only `seerr-no-confirm-request.user.js` attached. CI checks that the script, `package.json`, both root version fields in `package-lock.json` and the top `CHANGELOG.md` entry agree.
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes. Licensed under the [MIT License](LICENSE).

@@ -2,7 +2,7 @@
 
 ## 2026-11-23
 
-- Repository bootstrapped from the verified 0.2.0 source bundle. RAIDEN Edict 2.1.0 installed with the updater (plan: up to date). CI workflow added.
+- Repository bootstrapped from the verified 0.2.0 source bundle. RAIDEN Edict installed with the updater (version: `.raiden/instance/metadata.json`) (plan: up to date). CI workflow added.
 - Pushed main (af3db92), CI passed, tagged v0.2.0 and published GitHub release v0.2.0 with seerr-quick-request.user.js attached.
 - Renamed the GitHub repository to seerr-no-confirm-request; local workspace E:\SQR becomes E:\SNCR. Userscript metadata left as released (LOOP-004).
 - Renamed the userscript and cut v0.2.1 (see DECISIONS.md).
@@ -20,8 +20,22 @@
 
 ## 2026-12-03
 
-- Workspace moved from Windows to construct-linux. CHANGELOG 0.3.0 entry now notes the later v0.2.2 release deletion (v0.3.0 is the only published release).
+- Workspace moved from Windows to construct-linux. CHANGELOG 0.3.0 entry now notes the later v0.2.2 release deletion (v0.3.0 was then the only published release).
+- Repository audit and maintenance (Codex, delegated read-only reviews): all ten findings addressed in PR #2 (merged at 3cc5f89). Hardened one-click requests and diagnostics, pinned CI actions, 25 mock tests. Released v0.3.1.
+- Local matching and namespace (Codex): PR #3 (merged at a464dd5). Local Seerr is recognized on any port, other local pages get no API calls unless they carry Seerr's page settings, and `@namespace` is the public project URL (DECISIONS 2026-12-03). 27 mock tests. Released v0.3.2.
+- Operator confirmed v0.3.2 working on local Seerr in Firefox with Violentmonkey; recorded in README and CURRENT_STATE (PR #4, merged at 7dc8509).
+
+## 2026-12-09
+
+- Full repository audit (Claude, read-only; report in the workspace at `docs/AUDIT-2026-12-09-full-review.md`). Main finding: Seerr 3.5 answers logged-out API calls with a 403 from its login check, so the script showed "not permitted" instead of "session expired". The original fix and regression tests were prepared on `claude/authfix`.
+- Records pass (branch `claude/records`): stale release wording, missing namespace decision, work log entries, README and checklist wording.
 
 ## 2026-12-16
 
 - Operator reported the script appearing on almost every homelab page. Cause: 0.3.2 matched every port on local addresses. 0.3.3 requires port 5055 (README explains Custom @match for other ports, proxies and domains); address test rewritten.
+
+## 2026-12-19
+
+- Integrated the authentication, native click cleanup and documentation branches with the series lookup and cookie fixes in the local 0.3.4 candidate. Kept the default port 5055 rules from 0.3.3.
+- A regression test caught a late 403 clearing a newer lookup after Shift+Click. Rechecking cancellation after reading the error body fixed it. All 44 mock tests passed locally on Node 24. No publication or live testing.
+- PR #5 passed its initial GitHub CI run. Added the operator-approved tag release job and dated the 0.3.4 changelog for release. The publication job runs separately from the read-only tests.
